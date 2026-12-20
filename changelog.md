@@ -21,6 +21,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `Security` User enumeration closed: author archives and `?author=N` return `404`; author removed from links, core sitemap, oEmbed and comment classes
 - `Security` Application Passwords disabled by default
 - `Security` Upload checks also cover sideloads (REST raw-body, URL) and `wp_upload_bits()` (XML-RPC)
+- `Security` Uploads scanned for embedded PHP (polyglot images); HTML/JS and scripted SVG blocked without `unfiltered_upload`; script-free SVG allowed (`PROFDESIGNS_GUARDIAN_ALLOW_SVG` = `false` blocks all SVG); filter `prof_guardian_scan_upload_content`
 - `Security` Lock mode via core `file_mod_allowed` (like `DISALLOW_FILE_MODS`); now binds multisite super admins too
 - `Security` Uploads `.htaccess` written as a marked block; other plugins' rules preserved
 - `Security` Control characters stripped from log messages (log forging)

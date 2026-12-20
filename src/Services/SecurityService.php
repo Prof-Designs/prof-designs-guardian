@@ -40,6 +40,22 @@
         ];
 
         /**
+         * Upload types that can run scripts in the browser. Allowed only for users with
+         * `unfiltered_upload`; script-free SVG is allowed unless PROFDESIGNS_GUARDIAN_ALLOW_SVG is false.
+         */
+        public const ACTIVE_CONTENT_EXTENSIONS = [ 'svg', 'svgz', 'html', 'htm', 'xhtml', 'js', 'mjs' ];
+
+        /**
+         * Files up to this size are scanned in full for embedded code.
+         */
+        public const CONTENT_SCAN_FULL_LIMIT = 5242880; // 5 MB
+
+        /**
+         * Larger files: bytes scanned at the start and at the end.
+         */
+        public const CONTENT_SCAN_EDGE_BYTES = 262144; // 256 KB
+
+        /**
          * The application instance
          *
          * @var Application
@@ -361,7 +377,140 @@
                 }
             }
 
+            // Files that run scripts in the browser (SVG, HTML, JS).
+            $active_error = $this->checkActiveContent( $last_ext, $tmp_name );
+            if ( $active_error !== null ) {
+                $file['error'] = sprintf( $active_error, $filename );
+                prof_guardian_log( "[Guardian] Blocked suspicious upload (active content): {$filename}" );
+
+                return $file;
+            }
+
+            /**
+             * Filters whether Guardian scans an upload's content for embedded code.
+             *
+             * @param bool  $scan Whether to scan. Default true.
+             * @param array $file Upload file data (name, tmp_name, ...).
+             */
+            if ( $tmp_name !== '' && apply_filters( 'prof_guardian_scan_upload_content', true, $file ) ) {
+                $marker = $this->findEmbeddedCode( $tmp_name );
+                if ( $marker !== null ) {
+                    $file['error'] = sprintf( __( 'File upload blocked: "%s" contains embedded code.', 'prof-designs-guardian' ), $filename );
+                    prof_guardian_log( "[Guardian] Blocked suspicious upload (embedded code \"{$marker}\"): {$filename}" );
+
+                    return $file;
+                }
+            }
+
             return $file;
+        }
+
+        /**
+         * Check uploads that can run scripts in the browser.
+         *
+         * SVG, HTML and JavaScript served from the site's own domain can run scripts in a
+         * logged-in visitor's session (stored XSS), e.g. an editor attacking an administrator.
+         * Allowed only for users with `unfiltered_upload`, except SVG/SVGZ: those are allowed by
+         * default when no script content is found — a heuristic, so pair it with an SVG sanitizer
+         * plugin. Set PROFDESIGNS_GUARDIAN_ALLOW_SVG to false to block all SVG.
+         *
+         * @param string $ext      Lowercase last extension.
+         * @param string $tmp_name Path to the uploaded file, or '' when unavailable.
+         *
+         * @return string|null Error message with a %s placeholder for the filename, or null when allowed.
+         */
+        private function checkActiveContent( string $ext, string $tmp_name ): ?string {
+            if ( ! in_array( $ext, self::ACTIVE_CONTENT_EXTENSIONS, true )
+                 || current_user_can( 'unfiltered_upload' ) ) {
+                return null;
+            }
+
+            // Default true: script-free SVG is allowed; set the constant to false to block all SVG.
+            $svg_allowed = ! defined( 'PROFDESIGNS_GUARDIAN_ALLOW_SVG' )
+                           || (bool) constant( 'PROFDESIGNS_GUARDIAN_ALLOW_SVG' );
+
+            if ( ! $svg_allowed || ! in_array( $ext, [ 'svg', 'svgz' ], true ) ) {
+                return __( 'File upload blocked: "%s" is a file type that can run scripts.', 'prof-designs-guardian' );
+            }
+
+            $svg = $tmp_name
+                   !== '' ? @file_get_contents( $tmp_name, false, null, 0, self::CONTENT_SCAN_FULL_LIMIT ) : false;
+            if ( $svg !== false && $ext === 'svgz' && function_exists( 'gzdecode' ) ) {
+                $svg = @gzdecode( $svg );
+            }
+
+            if ( ! is_string( $svg ) || $svg === '' ) {
+                return __( 'File upload blocked: "%s" could not be checked.', 'prof-designs-guardian' );
+            }
+
+            $active = '/<script|<foreignobject|<iframe|<embed|<object|<!entity|\son[a-z]+\s*=|javascript\s*:|data\s*:\s*text\/html/i';
+            if ( preg_match( $active, $svg ) ) {
+                return __( 'File upload blocked: "%s" contains scripts.', 'prof-designs-guardian' );
+            }
+
+            return null;
+        }
+
+        /**
+         * Look for PHP or web-shell code inside an uploaded file.
+         *
+         * Catches polyglots such as a valid GIF/JPEG with PHP appended, which pass core's
+         * image validation. Files up to CONTENT_SCAN_FULL_LIMIT are scanned in full; larger
+         * ones only at the start and end (CONTENT_SCAN_EDGE_BYTES each).
+         *
+         * Every file: `<?php`, `__halt_compiler`.
+         * Text files only (no NUL byte in the first 8 KB): `<?=` and eval/assert of decoded payloads —
+         * too short or too common to check in binary data without false positives.
+         *
+         * @param string $path Path to the file.
+         *
+         * @return string|null The marker found, or null when clean or unreadable.
+         */
+        private function findEmbeddedCode( string $path ): ?string {
+            $size = @filesize( $path );
+            if ( ! $size ) {
+                return null;
+            }
+
+            if ( $size <= self::CONTENT_SCAN_FULL_LIMIT ) {
+                $data = @file_get_contents( $path );
+            } else {
+                $data   = false;
+                $handle = @fopen( $path, 'rb' );
+                if ( $handle ) {
+                    $head = (string) fread( $handle, self::CONTENT_SCAN_EDGE_BYTES );
+                    fseek( $handle, - self::CONTENT_SCAN_EDGE_BYTES, SEEK_END );
+                    $tail = (string) fread( $handle, self::CONTENT_SCAN_EDGE_BYTES );
+                    fclose( $handle );
+                    // Separator so a marker cannot be formed across the gap.
+                    $data = $head . "\n" . $tail;
+                }
+            }
+
+            if ( ! is_string( $data ) || $data === '' ) {
+                return null;
+            }
+
+            $lower = strtolower( $data );
+
+            foreach ( [ '<?php', '__halt_compiler' ] as $marker ) {
+                if ( strpos( $lower, $marker ) !== false ) {
+                    return $marker;
+                }
+            }
+
+            $is_text = strpos( substr( $data, 0, 8192 ), "\0" ) === false;
+            if ( $is_text ) {
+                if ( strpos( $lower, '<?=' ) !== false ) {
+                    return '<?=';
+                }
+
+                if ( preg_match( '/\b(?:eval|assert)\s*\(\s*(?:base64_decode|gzinflate|gzuncompress|gzdecode|str_rot13)\s*\(/', $lower, $match ) ) {
+                    return $match[0];
+                }
+            }
+
+            return null;
         }
 
         /**

@@ -77,6 +77,10 @@ define('PROFDESIGNS_GUARDIAN_PRIVACY', false);
 // Application Passwords: false (disabled), true (WordPress default) or a list of allowed users (IDs or logins)
 // Default: false (disabled for everyone)
 define('PROFDESIGNS_GUARDIAN_APP_PASSWORDS', ['mcp-bot', 5]);
+
+// Block all SVG uploads (users without unfiltered_upload)
+// Default: true (SVG files with no scripts in them are allowed; SVG itself must be enabled by a plugin)
+define('PROFDESIGNS_GUARDIAN_ALLOW_SVG', false);
 ```
 
 ### REST API Lockdown
@@ -142,6 +146,23 @@ Application Passwords let external tools log in to the REST API and XML-RPC with
 - For MCP or other integrations, create a dedicated user with the lowest role that does the job and allow only that user.
 - Existing passwords stay saved and work again when re-enabled. Remove them from **Users → Profile** if they are no longer needed.
 - Add users from code with the `prof_guardian_app_passwords_allowed_users` filter (only when the constant is a list).
+
+### Upload Checks
+
+Every upload path is checked: Media Library and form uploads, REST media uploads, files fetched from a URL, and XML-RPC media uploads.
+
+- **Name:** executable extensions (`.php`, `.phtml`, `.phar`, `.sh`, `.exe`…), double extensions (`shell.php.jpg`), `.user.ini`, `.htaccess`, known web-shell names.
+- **Type:** WordPress's own check that the content matches the extension, also on XML-RPC uploads where core skips it.
+- **Scripts in the browser:** HTML and JavaScript are blocked unless the user has `unfiltered_upload` (stops e.g. an editor uploading a file that attacks an admin). SVG files are allowed when no scripts are found in them (pair with an SVG sanitizer plugin); set `PROFDESIGNS_GUARDIAN_ALLOW_SVG` to `false` to block all SVG.
+- **Embedded code:** files are scanned for `<?php` and `__halt_compiler` (all files) and `<?=` / `eval(base64_decode(…` (text files). This catches images with PHP hidden inside, which pass WordPress's image check. Files up to 5 MB are scanned in full, larger ones at the start and end.
+
+Skip the content scan for specific files (e.g. ZIP archives of code samples):
+
+```php
+add_filter('prof_guardian_scan_upload_content', function (bool $scan, array $file) {
+   return substr(strtolower($file['name']), -4) === '.zip' ? false : $scan;
+}, 10, 2);
+```
 
 **Security Protection Levels:**
 - **File editing** - Always blocked (theme/plugin editors disabled)
