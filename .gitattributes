@@ -4,3 +4,5 @@
 /.idea export-ignore
 /changelog.md export-ignore
 /composer.json export-ignore
+
+/vendor/** -diff linguist-generated=true
