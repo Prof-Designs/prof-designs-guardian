@@ -13,9 +13,11 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## 1.2.0 - 04.01.2027
 - `Added` REST API lockdown: `PROFDESIGNS_GUARDIAN_REST_MODE` (`private` default, `restricted`, `open`), allowlist `PROFDESIGNS_GUARDIAN_REST_ALLOW`, filters `prof_guardian_rest_allowed_routes` / `prof_guardian_rest_allow_request`
+- `Added` Privacy protection: `PROFDESIGNS_GUARDIAN_PRIVACY` (default on), `PROFDESIGNS_GUARDIAN_AUTHOR_ARCHIVES` (default off)
 - `Added` Per-plugin auto-update exclusions: `PROFDESIGNS_GUARDIAN_AUTO_UPDATE_EXCLUDE`, filter `prof_guardian_auto_update_excluded_plugins` (#11)
 - `Security` REST API requires login by default (`403`); visitor-facing routes (Contact Form 7, WooCommerce, oEmbed) must be allowlisted
 - `Security` `/wp/v2/users*` limited to `edit_posts`/`list_users` (username enumeration); `/users/me` open to any logged-in user
+- `Security` User enumeration closed: author archives and `?author=N` return `404`; author removed from links, core sitemap, oEmbed and comment classes
 - `Security` Upload checks also cover sideloads (REST raw-body, URL) and `wp_upload_bits()` (XML-RPC)
 - `Security` Lock mode via core `file_mod_allowed` (like `DISALLOW_FILE_MODS`); now binds multisite super admins too
 - `Security` Uploads `.htaccess` written as a marked block; other plugins' rules preserved

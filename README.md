@@ -14,6 +14,7 @@ Lightweight WordPress monitoring and maintenance plugin.
 - File editor protection (blocks theme/plugin editors)
 - Plugin/theme installation lockdown (optional)
 - REST API lockdown (authenticated users only by default; optional allowlist)
+- User enumeration and author privacy protection (author archives off by default)
 - Upload security hardening
 - Malicious file upload prevention
 - MU plugin compatible
@@ -63,6 +64,14 @@ define('PROFDESIGNS_GUARDIAN_REST_MODE', 'restricted');
 // REST routes that stay public (namespace or route prefix, array or comma-separated string)
 // Default: none
 define('PROFDESIGNS_GUARDIAN_REST_ALLOW', ['contact-form-7/v1', 'wc/store']);
+
+// Keep author archives (/author/{slug}/)
+// Default: false (author archives return 404)
+define('PROFDESIGNS_GUARDIAN_AUTHOR_ARCHIVES', true);
+
+// Turn off all privacy / user-enumeration protection
+// Default: true
+define('PROFDESIGNS_GUARDIAN_PRIVACY', false);
 ```
 
 ### REST API Lockdown
@@ -100,6 +109,20 @@ add_filter('prof_guardian_rest_allow_request', function (bool $allowed, WP_REST_
    return $allowed;
 }, 10, 3);
 ```
+
+### Privacy and User Enumeration
+
+Stops visitors from collecting usernames and author details:
+
+| Leak | Protection |
+|------|------------|
+| Author archives `/author/{slug}/` (slug is usually the login name) | `404` by default; author links point to the home page; users removed from the core XML sitemap |
+| `?author=N` redirect to `/author/{slug}/` | `404` (also when archives are enabled, with pretty permalinks; users with `list_users` unaffected) |
+| oEmbed `author_name` / `author_url` | Removed |
+| Comment CSS class `comment-author-{nicename}` | Removed |
+
+- With author archives disabled, SEO plugins with their own author sitemap (Rank Math, Yoast) should have it turned off, or it will list the home page for every author.
+- Login, lost-password and registration messages are left to the login security plugin (Wordfence: *Don't let WordPress reveal valid users in login errors*).
 
 **Security Protection Levels:**
 - **File editing** - Always blocked (theme/plugin editors disabled)
