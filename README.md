@@ -13,6 +13,7 @@ Lightweight WordPress monitoring and maintenance plugin.
 - Anti-flood protection
 - File editor protection (blocks theme/plugin editors)
 - Plugin/theme installation lockdown (optional)
+- REST API lockdown (authenticated users only by default; optional allowlist)
 - Upload security hardening
 - Malicious file upload prevention
 - MU plugin compatible
@@ -54,6 +55,50 @@ define('PROFDESIGNS_GUARDIAN_AUTO_UPDATES', false);
 // that you update manually). Use the plugin folder name or its basename.
 // Default: none excluded
 define('PROFDESIGNS_GUARDIAN_AUTO_UPDATE_EXCLUDE', ['woocommerce', 'my-plugin/my-plugin.php']);
+
+// REST API lockdown mode: 'private', 'restricted' or 'open'
+// Default: 'private' (every REST request needs a logged-in user; visitors get 403)
+define('PROFDESIGNS_GUARDIAN_REST_MODE', 'restricted');
+
+// REST routes that stay public (namespace or route prefix, array or comma-separated string)
+// Default: none
+define('PROFDESIGNS_GUARDIAN_REST_ALLOW', ['contact-form-7/v1', 'wc/store']);
+```
+
+### REST API Lockdown
+
+By default the REST API is locked: every request without a logged-in user gets `403`, including the API index (`/wp-json/`) and oEmbed.
+
+| Mode | Visitors (not logged in) | Logged-in users |
+|------|--------------------------|-----------------|
+| `private` (default) | `403` on every route except allowlisted ones | All routes; `/wp/v2/users*` only for users who can `edit_posts` or `list_users` (own profile `/wp/v2/users/me` for any user) |
+| `restricted` | `403` on `/wp/v2/users*` only | Same as `private` |
+| `open` | No change | No change |
+
+- Blocked requests get `403` with the error code `prof_guardian_rest_forbidden`.
+- Cookie + nonce (block editor) and Application Password requests are checked as the logged-in user, so the editor, API clients and MCP integrations keep working.
+- **Front-end features that call the REST API for visitors stop working until allowlisted**: Contact Form 7 submissions (`contact-form-7/v1`), WooCommerce cart/checkout blocks (`wc/store`), public forms of custom plugins, embeds of your posts on other sites (`oembed/1.0`), headless front ends. Look in the browser's network tab for `wp-json` requests returning `403`.
+- Allowlisted prefixes match whole path segments: `wc/store` allows `/wc/store/v1/cart` but not `/wc/storefront`. An allowlisted prefix also opens user routes when it covers them (for example `wp/v2`), so keep entries narrow.
+- `private` mode also removes the REST discovery `<link>` tag and `Link:` header from the front end.
+- On multisite, a network account must be a member of the current site (or a super admin) to count as logged in.
+- Only real REST requests are filtered (including `/batch/v1` sub-requests and `_embed`). Server-side `rest_do_request()` calls made while rendering a normal page are not affected.
+
+Filters for finer control:
+
+```php
+// Add public routes
+add_filter('prof_guardian_rest_allowed_routes', function (array $routes) {
+   $routes[] = 'my-plugin/v1/public';
+   return $routes;
+});
+
+// Decide per request (e.g. allow only GET on a route)
+add_filter('prof_guardian_rest_allow_request', function (bool $allowed, WP_REST_Request $request, string $mode) {
+   if ($request->get_method() === 'GET' && strpos($request->get_route(), '/my-plugin/v1/feed') === 0) {
+      return true;
+   }
+   return $allowed;
+}, 10, 3);
 ```
 
 **Security Protection Levels:**

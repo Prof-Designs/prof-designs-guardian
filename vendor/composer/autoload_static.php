@@ -32,6 +32,7 @@ class ComposerStaticInit707cee0196ba05ee09ada7931ad20784
         'ProfDesigns\\Guardian\\Providers\\ErrorHandlerServiceProvider' => __DIR__ . '/../..' . '/src/Providers/ErrorHandlerServiceProvider.php',
         'ProfDesigns\\Guardian\\Providers\\HealthCheckServiceProvider' => __DIR__ . '/../..' . '/src/Providers/HealthCheckServiceProvider.php',
         'ProfDesigns\\Guardian\\Providers\\MailerServiceProvider' => __DIR__ . '/../..' . '/src/Providers/MailerServiceProvider.php',
+        'ProfDesigns\\Guardian\\Providers\\RestApiServiceProvider' => __DIR__ . '/../..' . '/src/Providers/RestApiServiceProvider.php',
         'ProfDesigns\\Guardian\\Providers\\SecurityServiceProvider' => __DIR__ . '/../..' . '/src/Providers/SecurityServiceProvider.php',
         'ProfDesigns\\Guardian\\Providers\\ServiceProvider' => __DIR__ . '/../..' . '/src/Providers/ServiceProvider.php',
         'ProfDesigns\\Guardian\\Providers\\SetupServiceProvider' => __DIR__ . '/../..' . '/src/Providers/SetupServiceProvider.php',
@@ -39,6 +40,7 @@ class ComposerStaticInit707cee0196ba05ee09ada7931ad20784
         'ProfDesigns\\Guardian\\Services\\ErrorHandlerService' => __DIR__ . '/../..' . '/src/Services/ErrorHandlerService.php',
         'ProfDesigns\\Guardian\\Services\\HealthCheckService' => __DIR__ . '/../..' . '/src/Services/HealthCheckService.php',
         'ProfDesigns\\Guardian\\Services\\MailerService' => __DIR__ . '/../..' . '/src/Services/MailerService.php',
+        'ProfDesigns\\Guardian\\Services\\RestApiService' => __DIR__ . '/../..' . '/src/Services/RestApiService.php',
         'ProfDesigns\\Guardian\\Services\\SecurityService' => __DIR__ . '/../..' . '/src/Services/SecurityService.php',
     );
 

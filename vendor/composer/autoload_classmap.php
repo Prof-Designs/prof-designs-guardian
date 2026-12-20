@@ -13,6 +13,7 @@ return array(
     'ProfDesigns\\Guardian\\Providers\\ErrorHandlerServiceProvider' => $baseDir . '/src/Providers/ErrorHandlerServiceProvider.php',
     'ProfDesigns\\Guardian\\Providers\\HealthCheckServiceProvider' => $baseDir . '/src/Providers/HealthCheckServiceProvider.php',
     'ProfDesigns\\Guardian\\Providers\\MailerServiceProvider' => $baseDir . '/src/Providers/MailerServiceProvider.php',
+    'ProfDesigns\\Guardian\\Providers\\RestApiServiceProvider' => $baseDir . '/src/Providers/RestApiServiceProvider.php',
     'ProfDesigns\\Guardian\\Providers\\SecurityServiceProvider' => $baseDir . '/src/Providers/SecurityServiceProvider.php',
     'ProfDesigns\\Guardian\\Providers\\ServiceProvider' => $baseDir . '/src/Providers/ServiceProvider.php',
     'ProfDesigns\\Guardian\\Providers\\SetupServiceProvider' => $baseDir . '/src/Providers/SetupServiceProvider.php',
@@ -20,5 +21,6 @@ return array(
     'ProfDesigns\\Guardian\\Services\\ErrorHandlerService' => $baseDir . '/src/Services/ErrorHandlerService.php',
     'ProfDesigns\\Guardian\\Services\\HealthCheckService' => $baseDir . '/src/Services/HealthCheckService.php',
     'ProfDesigns\\Guardian\\Services\\MailerService' => $baseDir . '/src/Services/MailerService.php',
+    'ProfDesigns\\Guardian\\Services\\RestApiService' => $baseDir . '/src/Services/RestApiService.php',
     'ProfDesigns\\Guardian\\Services\\SecurityService' => $baseDir . '/src/Services/SecurityService.php',
 );
