@@ -3,7 +3,7 @@
      * Plugin Name: Prof Designs Guardian
      * Plugin URI: https://profdesigns.com/
      * Description: A plugin that provides automatic updates, error handling, and health checks for your website.
-     * Version: 1.2.0-beta.5
+     * Version: 1.2.0-beta.6
      *
      * Author: Prof Designs
      * Author URI: https://profdesigns.com
@@ -25,6 +25,7 @@
     use ProfDesigns\Guardian\Providers\SecurityServiceProvider;
     use ProfDesigns\Guardian\Providers\RestApiServiceProvider;
     use ProfDesigns\Guardian\Providers\PrivacyServiceProvider;
+    use ProfDesigns\Guardian\Providers\ApplicationPasswordsServiceProvider;
     use ProfDesigns\Guardian\Providers\AutoUpdateServiceProvider;
     use ProfDesigns\Guardian\Providers\ErrorHandlerServiceProvider;
     use ProfDesigns\Guardian\Providers\HealthCheckServiceProvider;
@@ -35,7 +36,7 @@
     }
 
     // Define plugin constants
-    define( 'PROF_GUARDIAN_VERSION', '1.2.0-beta.5' );
+    define( 'PROF_GUARDIAN_VERSION', '1.2.0-beta.6' );
     define( 'PROF_GUARDIAN_PLUGIN_DIR', __DIR__ );
 
     // Load Composer autoloader
@@ -79,6 +80,7 @@
             SecurityServiceProvider::class,      // Security (no dependencies)
             RestApiServiceProvider::class,       // REST API lockdown (no dependencies)
             PrivacyServiceProvider::class,       // Privacy / user enumeration (no dependencies)
+            ApplicationPasswordsServiceProvider::class, // Application Passwords (no dependencies)
             AutoUpdateServiceProvider::class,    // Auto-updates (no dependencies)
             ErrorHandlerServiceProvider::class,  // Error handler (depends on Mailer)
             HealthCheckServiceProvider::class,   // Health check (depends on Mailer)

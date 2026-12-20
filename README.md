@@ -15,6 +15,7 @@ Lightweight WordPress monitoring and maintenance plugin.
 - Plugin/theme installation lockdown (optional)
 - REST API lockdown (authenticated users only by default; optional allowlist)
 - User enumeration and author privacy protection (author archives off by default)
+- Application Passwords disabled by default (optionally allowed for named users, e.g. an MCP account)
 - Upload security hardening
 - Malicious file upload prevention
 - MU plugin compatible
@@ -72,6 +73,10 @@ define('PROFDESIGNS_GUARDIAN_AUTHOR_ARCHIVES', true);
 // Turn off all privacy / user-enumeration protection
 // Default: true
 define('PROFDESIGNS_GUARDIAN_PRIVACY', false);
+
+// Application Passwords: false (disabled), true (WordPress default) or a list of allowed users (IDs or logins)
+// Default: false (disabled for everyone)
+define('PROFDESIGNS_GUARDIAN_APP_PASSWORDS', ['mcp-bot', 5]);
 ```
 
 ### REST API Lockdown
@@ -123,6 +128,20 @@ Stops visitors from collecting usernames and author details:
 
 - With author archives disabled, SEO plugins with their own author sitemap (Rank Math, Yoast) should have it turned off, or it will list the home page for every author.
 - Login, lost-password and registration messages are left to the login security plugin (Wordfence: *Don't let WordPress reveal valid users in login errors*).
+
+### Application Passwords
+
+Application Passwords let external tools log in to the REST API and XML-RPC with Basic auth. They are **disabled by default**.
+
+| `PROFDESIGNS_GUARDIAN_APP_PASSWORDS` | Effect |
+|---|---|
+| not defined / `false` (default) | Disabled for everyone: Basic-auth logins fail, the profile section, REST endpoints and `authorize-application.php` are unavailable |
+| `true` | WordPress default behaviour |
+| `['mcp-bot', 5]` or `'mcp-bot,5'` | Only these users (logins or IDs) can create and use them |
+
+- For MCP or other integrations, create a dedicated user with the lowest role that does the job and allow only that user.
+- Existing passwords stay saved and work again when re-enabled. Remove them from **Users → Profile** if they are no longer needed.
+- Add users from code with the `prof_guardian_app_passwords_allowed_users` filter (only when the constant is a list).
 
 **Security Protection Levels:**
 - **File editing** - Always blocked (theme/plugin editors disabled)
