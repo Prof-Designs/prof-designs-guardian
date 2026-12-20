@@ -16,6 +16,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `Security` REST API requires an authenticated user by default; unauthenticated requests get `403`. Front-end features that call the REST API for visitors (e.g. Contact Form 7, WooCommerce blocks, oEmbed) must be allowlisted
 - `Security` `/wp/v2/users*` limited to accounts with `edit_posts`/`list_users` (username enumeration); `/wp/v2/users/me` stays available to any logged-in user
 - `Added` Exclude specific plugins from forced auto-updates via `PROFDESIGNS_GUARDIAN_AUTO_UPDATE_EXCLUDE` constant (array or comma-separated string) or `prof_guardian_auto_update_excluded_plugins` filter; matches plugin folder name, basename or slug (#11)
+- `Security` Upload checks now also cover `wp_handle_sideload()` (REST raw-body uploads to `/wp/v2/media`, URL sideloads, `media_handle_sideload()`) and `wp_upload_bits()` (XML-RPC media uploads), which previously bypassed `wp_handle_upload_prefilter`
 - `Security` Lock mode now enforced via core's `file_mod_allowed` switch (`capability_update_core` context) — same mechanism as `DISALLOW_FILE_MODS`; also binds multisite super admins, which bypassed the old `user_has_cap` filter
 - `Security` Uploads `.htaccess` rules written as a marked block via `insert_with_markers()`; rules from other plugins in that file are no longer overwritten
 - `Security` Control characters stripped from `prof_guardian_log()` messages (log-forging via upload filenames)

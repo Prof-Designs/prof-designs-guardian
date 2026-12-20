@@ -221,6 +221,10 @@
         /**
          * Block suspicious file uploads
          *
+         * Hooked to both `wp_handle_upload_prefilter` (form/multipart uploads) and
+         * `wp_handle_sideload_prefilter` (REST raw-body uploads, URL sideloads,
+         * media_handle_sideload()), which pass the same $file array shape.
+         *
          * @param array $file Upload file data
          *
          * @return array
@@ -358,6 +362,67 @@
             }
 
             return $file;
+        }
+
+        /**
+         * Block suspicious uploads written through wp_upload_bits()
+         *
+         * wp_upload_bits() has no prefilter; it is used by XML-RPC media uploads
+         * (wp.uploadFile / metaWeblog.newMediaObject) and audio/video cover art.
+         * Hooked to `wp_upload_bits`: returning a string aborts the write with that error.
+         *
+         * The bits are copied to a temporary file so the same name and content checks
+         * as blockSuspiciousUploads() apply.
+         *
+         * @param array|string $upload Upload data (name, bits, time), or an error string from an earlier filter.
+         *
+         * @return array|string
+         */
+        public function blockSuspiciousUploadBits( $upload ) {
+            if ( ! is_array( $upload ) || ! isset( $upload['name'] ) || ! is_string( $upload['name'] ) ) {
+                return $upload;
+            }
+
+            $file = [
+                'name'     => $upload['name'],
+                'tmp_name' => '',
+            ];
+            $tmp  = '';
+            $bits = $upload['bits'] ?? '';
+
+            if ( is_string( $bits ) && $bits !== '' && function_exists( 'wp_tempnam' ) ) {
+                $tmp = (string) wp_tempnam( $upload['name'] );
+                if ( $tmp !== '' && @file_put_contents( $tmp, $bits ) !== false ) {
+                    $file['tmp_name'] = $tmp;
+                }
+            }
+
+            try {
+                $checked = $this->blockSuspiciousUploads( $file );
+
+                // Same content check core applies to form uploads and sideloads in _wp_handle_upload():
+                // the content must match the extension (e.g. a ".jpg" must be a real image).
+                if ( empty( $checked['error'] )
+                     && $file['tmp_name'] !== ''
+                     && function_exists( 'wp_check_filetype_and_ext' )
+                     && ! current_user_can( 'unfiltered_upload' ) ) {
+                    $type = wp_check_filetype_and_ext( $file['tmp_name'], $upload['name'] );
+                    if ( empty( $type['ext'] ) || empty( $type['type'] ) ) {
+                        $checked['error'] = sprintf( __( 'File upload blocked: "%s" content does not match its file type.', 'prof-designs-guardian' ), $upload['name'] );
+                        prof_guardian_log( "[Guardian] Blocked suspicious upload (upload_bits content mismatch): {$upload['name']}" );
+                    }
+                }
+            } finally {
+                if ( $tmp !== '' && file_exists( $tmp ) ) {
+                    @unlink( $tmp );
+                }
+            }
+
+            if ( isset( $checked['error'] ) && is_string( $checked['error'] ) && $checked['error'] !== '' ) {
+                return $checked['error'];
+            }
+
+            return $upload;
         }
 
         /**
