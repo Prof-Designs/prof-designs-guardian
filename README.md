@@ -4,7 +4,7 @@ Lightweight WordPress monitoring and maintenance plugin.
 
 ## Features
 - Automatic WordPress core updates
-- Automatic plugin updates
+- Automatic plugin updates (with optional per-plugin exclusions)
 - Automatic theme updates
 - Fatal PHP error monitoring
 - Website health checks
@@ -49,12 +49,18 @@ define('PROFDESIGNS_GUARDIAN_LOCK_MODS', false);
 // To DISABLE automatic updates (not recommended):
 // Default: true (auto-updates enabled)
 define('PROFDESIGNS_GUARDIAN_AUTO_UPDATES', false);
+
+// To EXCLUDE specific plugins from automatic updates (e.g. plugins holding sensitive data
+// that you update manually). Use the plugin folder name or its basename.
+// Default: none excluded
+define('PROFDESIGNS_GUARDIAN_AUTO_UPDATE_EXCLUDE', ['woocommerce', 'my-plugin/my-plugin.php']);
 ```
 
 **Security Protection Levels:**
 - **File editing** - Always blocked (theme/plugin editors disabled)
 - **Plugin/Theme modifications** - Blocked by default via `PROFDESIGNS_GUARDIAN_LOCK_MODS`
 - **Automatic updates** - Enabled by default via `PROFDESIGNS_GUARDIAN_AUTO_UPDATES`; runs at filter priority 999 to override any per-plugin/theme opt-outs. Core updates (including major versions) are forced too, **unless** `WP_AUTO_UPDATE_CORE` is defined in `wp-config.php` — then WordPress's own setting is respected.
+- **Excluded plugins** - Plugins listed in `PROFDESIGNS_GUARDIAN_AUTO_UPDATE_EXCLUDE` (or via the `prof_guardian_auto_update_excluded_plugins` filter) are never auto-updated and show "Auto-updates disabled" on the Plugins screen. All other plugins are still forced. Because the default lock also blocks manual updates, update an excluded plugin by temporarily setting `PROFDESIGNS_GUARDIAN_LOCK_MODS` to `false` (see below).
 
 **Configuration Scenarios:**
 
@@ -149,6 +155,12 @@ $app = guardian();
 // Resolve services
 $security = $app->make(\ProfDesigns\Guardian\Services\SecurityService::class);
 $mailer = $app->make(\ProfDesigns\Guardian\Services\MailerService::class);
+
+// Exclude plugins from Guardian's forced auto-updates (folder name or basename)
+add_filter('prof_guardian_auto_update_excluded_plugins', function (array $excluded) {
+   $excluded[] = 'my-data-plugin';
+   return $excluded;
+});
 
 // Register custom services
 $app->singleton(MyCustomService::class, function ($app) {

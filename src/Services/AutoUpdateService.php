@@ -61,7 +61,8 @@
          *
          * Runs at priority 999 to ensure it fires after any plugin that opts out via
          * its own `auto_update_plugin` filter (e.g. Wordfence at priority 10 or 99).
-         * Always returns true — Guardian's purpose is to keep everything updated.
+         * Returns true — Guardian's purpose is to keep everything updated — except for
+         * plugins explicitly excluded via getExcludedPlugins(), which always get false.
          *
          * @param mixed $update Whether to update (null = no decision yet, false = opted out).
          * @param mixed $item   Plugin update data object from the updates transient.
@@ -69,7 +70,89 @@
          * @return bool
          */
         public function enablePluginUpdates( $update, $item = null ): bool {
-            return true;
+            return ! $this->isPluginExcluded( $item );
+        }
+
+        /**
+         * Plugins excluded from automatic updates.
+         *
+         * Sources, merged:
+         *  - PROFDESIGNS_GUARDIAN_AUTO_UPDATE_EXCLUDE constant (array, or comma-separated string)
+         *  - `prof_guardian_auto_update_excluded_plugins` filter
+         *
+         * Each entry is a plugin basename ("woocommerce/woocommerce.php", "hello.php")
+         * or a plugin folder name ("woocommerce").
+         *
+         * @return string[]
+         */
+        public function getExcludedPlugins(): array {
+            $excluded = defined( 'PROFDESIGNS_GUARDIAN_AUTO_UPDATE_EXCLUDE' ) ? constant( 'PROFDESIGNS_GUARDIAN_AUTO_UPDATE_EXCLUDE' ) : [];
+
+            if ( is_string( $excluded ) ) {
+                $excluded = explode( ',', $excluded );
+            }
+
+            /**
+             * Filters the plugins excluded from Guardian's forced automatic updates.
+             *
+             * @param string[] $excluded Plugin basenames ("dir/file.php") or folder names ("dir").
+             */
+            $excluded = apply_filters( 'prof_guardian_auto_update_excluded_plugins', is_array( $excluded ) ? $excluded : [] );
+
+            if ( ! is_array( $excluded ) ) {
+                return [];
+            }
+
+            $normalized = [];
+            foreach ( $excluded as $entry ) {
+                if ( ! is_string( $entry ) ) {
+                    continue;
+                }
+
+                $entry = trim( str_replace( '\\', '/', $entry ), " \t\n\r\0\x0B/" );
+                if ( $entry !== '' ) {
+                    $normalized[] = $entry;
+                }
+            }
+
+            return array_values( array_unique( $normalized ) );
+        }
+
+        /**
+         * Whether a plugin update item is excluded from automatic updates.
+         *
+         * Matches primarily on $item->plugin (the basename, plus its folder), which core
+         * sets both during the update run and on the Plugins screen. $item->slug is also
+         * matched as a fallback for third-party updaters that omit `plugin`; it is empty
+         * on the Plugins screen for plugins not hosted on WordPress.org.
+         *
+         * @param mixed $item Plugin update data object.
+         *
+         * @return bool
+         */
+        protected function isPluginExcluded( $item ): bool {
+            if ( ! is_object( $item ) ) {
+                return false;
+            }
+
+            $candidates = [];
+
+            if ( ! empty( $item->plugin ) && is_string( $item->plugin ) ) {
+                $candidates[] = $item->plugin;
+                if ( strpos( $item->plugin, '/' ) !== false ) {
+                    $candidates[] = dirname( $item->plugin );
+                }
+            }
+
+            if ( ! empty( $item->slug ) && is_string( $item->slug ) ) {
+                $candidates[] = $item->slug;
+            }
+
+            if ( empty( $candidates ) ) {
+                return false;
+            }
+
+            return (bool) array_intersect( $candidates, $this->getExcludedPlugins() );
         }
 
         /**

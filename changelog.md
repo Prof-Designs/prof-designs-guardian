@@ -12,6 +12,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `Removed` for now removed features.
 
 ## 1.2.0 - 04.01.2027
+- `Added` Exclude specific plugins from forced auto-updates via `PROFDESIGNS_GUARDIAN_AUTO_UPDATE_EXCLUDE` constant (array or comma-separated string) or `prof_guardian_auto_update_excluded_plugins` filter; matches plugin folder name, basename or slug (#11)
 - `Security` Lock mode now enforced via core's `file_mod_allowed` switch (`capability_update_core` context) — same mechanism as `DISALLOW_FILE_MODS`; also binds multisite super admins, which bypassed the old `user_has_cap` filter
 - `Security` Uploads `.htaccess` rules written as a marked block via `insert_with_markers()`; rules from other plugins in that file are no longer overwritten
 - `Security` Control characters stripped from `prof_guardian_log()` messages (log-forging via upload filenames)
