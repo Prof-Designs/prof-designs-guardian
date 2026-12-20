@@ -54,7 +54,7 @@ define('PROFDESIGNS_GUARDIAN_AUTO_UPDATES', false);
 **Security Protection Levels:**
 - **File editing** - Always blocked (theme/plugin editors disabled)
 - **Plugin/Theme modifications** - Blocked by default via `PROFDESIGNS_GUARDIAN_LOCK_MODS`
-- **Automatic updates** - Enabled by default via `PROFDESIGNS_GUARDIAN_AUTO_UPDATES`; runs at filter priority 999 to override any per-plugin/theme opt-outs
+- **Automatic updates** - Enabled by default via `PROFDESIGNS_GUARDIAN_AUTO_UPDATES`; runs at filter priority 999 to override any per-plugin/theme opt-outs. Core updates (including major versions) are forced too, **unless** `WP_AUTO_UPDATE_CORE` is defined in `wp-config.php` — then WordPress's own setting is respected.
 
 **Configuration Scenarios:**
 
@@ -87,7 +87,7 @@ define('PROFDESIGNS_GUARDIAN_AUTO_UPDATES', false);
    // - Manual changes: ALLOWED
    ```
 
-When `PROFDESIGNS_GUARDIAN_LOCK_MODS` is `true` (default), no admin user can:
+When `PROFDESIGNS_GUARDIAN_LOCK_MODS` is `true` (default), no admin user (including multisite super admins) can:
 - Install plugins from repository or upload .zip files
 - Install or upload themes
 - Delete plugins or themes
@@ -97,7 +97,9 @@ Admins can still deactivate active plugins for recovery/troubleshooting.
 
 When locked, the UI elements for these actions are automatically hidden to avoid confusion.
 
-This provides the same protection as `DISALLOW_FILE_MODS` but can be temporarily disabled for maintenance without deactivating the plugin.
+This uses the same core mechanism as `DISALLOW_FILE_MODS` (the `file_mod_allowed` filter, `capability_update_core` context), but leaves automatic updates and Site Health working, and can be temporarily disabled for maintenance without deactivating the plugin.
+
+The uploads `.htaccess` protection is written as a `# BEGIN/END Prof Designs Guardian` block, so rules added by other plugins in the same file are preserved.
 
 ### Temporarily Enable Manual Changes
 When you need to manually install/update plugins or themes:

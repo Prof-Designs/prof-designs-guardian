@@ -21,6 +21,18 @@
      */
     class ErrorHandlerService {
         /**
+         * Error types that trigger a notification, with their display names.
+         * (E_STRICT is intentionally absent: the constant is deprecated as of PHP 8.4.)
+         */
+        protected const FATAL_ERROR_TYPES = [
+            E_ERROR         => 'Fatal Error',
+            E_PARSE         => 'Parse Error',
+            E_CORE_ERROR    => 'Core Error',
+            E_COMPILE_ERROR => 'Compile Error',
+            E_USER_ERROR    => 'User Error',
+        ];
+
+        /**
          * The application instance
          *
          * @var Application
@@ -57,9 +69,7 @@
                 return;
             }
 
-            $fatal_errors = [ E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR, E_USER_ERROR ];
-
-            if ( ! in_array( $error['type'], $fatal_errors, true ) ) {
+            if ( ! isset( self::FATAL_ERROR_TYPES[ $error['type'] ] ) ) {
                 return;
             }
 
@@ -68,10 +78,21 @@
                 return;
             }
 
-            prof_guardian_log( '[Guardian] Fatal error detected: ' . $error['message'] );
+            // Never let the shutdown handler itself fatal: that would hide the original error.
+            try {
+                prof_guardian_log( '[Guardian] Fatal error detected: ' . $error['message'] );
 
-            // Send email notification
-            $this->sendErrorNotification( $error );
+                // A fatal while plugins are loading happens before pluggable.php is required
+                // (wp-settings.php), so wp_mail() may not exist yet. Core's recovery mode
+                // loads it on demand the same way.
+                if ( ! function_exists( 'wp_mail' ) && defined( 'ABSPATH' ) && defined( 'WPINC' ) ) {
+                    require_once ABSPATH . WPINC . '/pluggable.php';
+                }
+
+                $this->sendErrorNotification( $error );
+            } catch ( \Throwable $e ) {
+                error_log( '[Guardian] Fatal error notification failed: ' . $e->getMessage() );
+            }
         }
 
         /**
@@ -87,7 +108,7 @@
                 return;
             }
 
-            $site_name = get_bloginfo( 'name' );
+            $site_name = $this->mailer->getSiteName();
             $subject   = "[{$site_name}] Fatal Error Detected";
 
             $message = "A fatal error was detected on {$site_name}:\n\n";
@@ -99,11 +120,24 @@
             $message .= "URL: "
                         . ( isset( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : 'N/A' );
 
-            $error_key = md5( (string) ( $error['message'] ?? '' )
-                              . (string) ( $error['file'] ?? '' )
-                              . (string) ( $error['line'] ?? '' ) );
+            $this->mailer->send( $recipient_email, $subject, $message, 'fatal_error_' . $this->getErrorKey( $error ) );
+        }
 
-            $this->mailer->send( $recipient_email, $subject, $message, 'fatal_error_' . $error_key );
+        /**
+         * Build a stable throttle key for an error.
+         *
+         * Digit runs are collapsed so messages that differ only by changing numbers
+         * (e.g. "Allowed memory size of 268435456 bytes exhausted (tried to allocate 20480 bytes)")
+         * are throttled as one error instead of mailing once per variant.
+         *
+         * @param array $error Error information from error_get_last()
+         *
+         * @return string
+         */
+        protected function getErrorKey( array $error ): string {
+            $message = preg_replace( '/\d+/', 'N', (string) ( $error['message'] ?? '' ) );
+
+            return md5( (string) $message . (string) ( $error['file'] ?? '' ) . (string) ( $error['line'] ?? '' ) );
         }
 
         /**
@@ -114,24 +148,6 @@
          * @return string
          */
         protected function getErrorType( int $type ): string {
-            $error_types = [
-                E_ERROR             => 'Fatal Error',
-                E_WARNING           => 'Warning',
-                E_PARSE             => 'Parse Error',
-                E_NOTICE            => 'Notice',
-                E_CORE_ERROR        => 'Core Error',
-                E_CORE_WARNING      => 'Core Warning',
-                E_COMPILE_ERROR     => 'Compile Error',
-                E_COMPILE_WARNING   => 'Compile Warning',
-                E_USER_ERROR        => 'User Error',
-                E_USER_WARNING      => 'User Warning',
-                E_USER_NOTICE       => 'User Notice',
-                E_STRICT            => 'Strict Notice',
-                E_RECOVERABLE_ERROR => 'Recoverable Error',
-                E_DEPRECATED        => 'Deprecated',
-                E_USER_DEPRECATED   => 'User Deprecated',
-            ];
-
-            return $error_types[ $type ] ?? 'Unknown Error';
+            return self::FATAL_ERROR_TYPES[ $type ] ?? 'Unknown Error';
         }
     }

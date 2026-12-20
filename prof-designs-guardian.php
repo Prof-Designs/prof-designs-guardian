@@ -3,7 +3,7 @@
      * Plugin Name: Prof Designs Guardian
      * Plugin URI: https://profdesigns.com/
      * Description: A plugin that provides automatic updates, error handling, and health checks for your website.
-     * Version: 1.1.1
+     * Version: 1.2.0-beta.1
      *
      * Author: Prof Designs
      * Author URI: https://profdesigns.com
@@ -11,6 +11,7 @@
      * License: GPL3
      * License URI: https://www.gnu.org/licenses/gpl-3.0.html
      *
+     * Requires at least: 5.7
      * Requires PHP: 7.4
      *
      * @package ProfDesigns\Guardian
@@ -32,7 +33,7 @@
     }
 
     // Define plugin constants
-    define( 'PROF_GUARDIAN_VERSION', '1.1.1' );
+    define( 'PROF_GUARDIAN_VERSION', '1.2.0-beta.1' );
     define( 'PROF_GUARDIAN_PLUGIN_DIR', __DIR__ );
 
     // Load Composer autoloader

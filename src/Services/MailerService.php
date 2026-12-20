@@ -43,6 +43,11 @@
         protected const FATAL_ERROR_THROTTLE_OPTION = 'prof_guardian_email_last_fatal_errors';
 
         /**
+         * Maximum distinct fatal-error emails per throttle window (global anti-flood cap).
+         */
+        protected const FATAL_ERROR_MAX_PER_WINDOW = 25;
+
+        /**
          * MailerService constructor
          *
          * @param Application $app Application instance
@@ -84,6 +89,18 @@
             }
 
             return null;
+        }
+
+        /**
+         * Site name as plain text for email subjects and bodies.
+         *
+         * get_bloginfo( 'name' ) is HTML-escaped (e.g. "&amp;"); emails are plain text,
+         * so decode it the same way WordPress core does for its own notifications.
+         *
+         * @return string
+         */
+        public function getSiteName(): string {
+            return wp_specialchars_decode( (string) get_option( 'blogname' ), ENT_QUOTES );
         }
 
         /**
@@ -144,7 +161,7 @@
                 return false;
             }
 
-            $site_name = get_bloginfo( 'name' );
+            $site_name = $this->getSiteName();
             $subject   = "[{$site_name}] Guardian Plugin Activated";
             $message   = "Prof Designs Guardian has been successfully activated on {$site_name}.\n\n";
             $message   .= "The following features are now active:\n";
@@ -175,7 +192,9 @@
 
                 $throttle_map = $this->getPrunedFatalErrorThrottleMap();
 
-                return isset( $throttle_map[ $error_hash ] );
+                // Same error already mailed in this window, or too many distinct errors mailed.
+                return isset( $throttle_map[ $error_hash ] )
+                       || count( $throttle_map ) >= self::FATAL_ERROR_MAX_PER_WINDOW;
             }
 
             $last_sent = (int) get_option( "prof_guardian_email_last_{$type}", 0 );

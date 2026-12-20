@@ -361,7 +361,7 @@
                 return false;
             }
 
-            $site_name = get_bloginfo( 'name' );
+            $site_name = $this->mailer->getSiteName();
             $subject   = "[{$site_name}] Health Check Alert";
 
             $message = "Health check monitoring has detected {$failures} consecutive failures on {$site_name}.\n\n";

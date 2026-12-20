@@ -90,8 +90,11 @@
         /**
          * Enable automatic core updates.
          *
-         * Always returns true. WordPress respects AUTOMATIC_UPDATER_DISABLED and
-         * WP_AUTO_UPDATE_CORE = false before the filter is even called.
+         * Returns true (all core updates, including major) unless the site owner set
+         * WP_AUTO_UPDATE_CORE explicitly in wp-config.php. Core converts that constant into
+         * $update *before* this filter runs, so a priority-999 `true` would silently
+         * override it; when the constant is defined, core's own decision is kept.
+         * AUTOMATIC_UPDATER_DISABLED is honoured by core before the filter is reached.
          *
          * @param mixed $update Whether to update (null = no decision yet, false = opted out).
          * @param mixed $item   Core update offer object from the updates transient.
@@ -99,6 +102,10 @@
          * @return bool
          */
         public function enableCoreUpdates( $update, $item = null ): bool {
+            if ( defined( 'WP_AUTO_UPDATE_CORE' ) ) {
+                return (bool) $update;
+            }
+
             return true;
         }
 

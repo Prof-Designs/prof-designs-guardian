@@ -11,6 +11,23 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `Deprecated` for soon-to-be removed features.
 - `Removed` for now removed features.
 
+## 1.2.0 - 04.01.2027
+- `Security` Lock mode now enforced via core's `file_mod_allowed` switch (`capability_update_core` context) — same mechanism as `DISALLOW_FILE_MODS`; also binds multisite super admins, which bypassed the old `user_has_cap` filter
+- `Security` Uploads `.htaccess` rules written as a marked block via `insert_with_markers()`; rules from other plugins in that file are no longer overwritten
+- `Security` Control characters stripped from `prof_guardian_log()` messages (log-forging via upload filenames)
+- `Fixed` Fatal-error alert crashing with `Call to undefined function wp_mail()` when the fatal occurs before `pluggable.php` loads (e.g. a broken plugin); handler is now wrapped in `try/catch`
+- `Fixed` Fatal-error anti-flood defeated by messages with changing numbers (memory exhaustion); digits normalized in the throttle key and capped at 25 distinct fatal emails per 24 h
+- `Fixed` `enableCoreUpdates` overriding an explicit `WP_AUTO_UPDATE_CORE` from `wp-config.php`
+- `Fixed` `E_STRICT` deprecation on PHP 8.4 when composing fatal-error emails
+- `Fixed` HTML entities (`&amp;`, `&#039;`) in email subjects/bodies; new `MailerService::getSiteName()`
+- `Fixed` Upload pattern `cmd.` blocking harmless filenames such as `rcmd.pdf`; now anchored to the start of the name
+- `Fixed` Capability migration no longer adds meta caps `upload_plugins` / `upload_themes` to the administrator role
+- `Changed` Health-check scheduling is query-free on the WP-Cron path; Action Scheduler throttle and uploads-check timestamps are now autoloaded (no extra `SELECT`s per request)
+- `Changed` Added `Requires at least: 5.7` plugin header
+- `Removed` `SecurityService::enforceLockModCapabilities()`, `grantSiteHealthCaps()`, `isSiteHealthContext()` — Site Health works natively under the new lock
+- `Removed` Per-theme `theme_action_links_{$stylesheet}` registration (generic filter already covers it)
+- `Removed` Unreachable Action Scheduler fallback branch and always-suppressed log calls
+
 ## 1.1.1 - 08.07.2026
 - `Fixed` `auto_update_*` hooks registered at priority 999 to override plugin/theme opt-out filters
 - `Fixed` `$item` never received by update callbacks; `add_filter` arg count corrected to 2

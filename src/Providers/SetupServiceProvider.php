@@ -104,7 +104,8 @@
             $security = $this->app->make( SecurityService::class );
             $security->protectUploadsDirectory();
 
-            update_option( 'prof_guardian_uploads_setup', time(), false );
+            // Autoloaded: this timestamp is read on every request (init).
+            update_option( 'prof_guardian_uploads_setup', time(), true );
             prof_guardian_log( '[Guardian] Uploads directory protection complete' );
         }
 
@@ -123,7 +124,12 @@
 
             $admin_role = get_role( 'administrator' );
             if ( $admin_role ) {
-                $caps_to_restore = SecurityService::LOCK_BLOCKED_CAPS;
+                // upload_plugins / upload_themes are meta caps (mapped to install_* by core),
+                // so they never belong on a role.
+                $caps_to_restore = array_diff( SecurityService::LOCK_BLOCKED_CAPS, [
+                    'upload_plugins',
+                    'upload_themes',
+                ] );
                 foreach ( $caps_to_restore as $cap ) {
                     if ( ! $admin_role->has_cap( $cap ) ) {
                         $admin_role->add_cap( $cap, true );

@@ -43,7 +43,5 @@
 
             // Register shutdown handler for fatal errors only.
             register_shutdown_function( [ $errorHandler, 'handleFatalError' ] );
-
-            prof_guardian_log( '[Guardian] Error handler initialized' );
         }
     }

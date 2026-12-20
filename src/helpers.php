@@ -20,21 +20,8 @@
                 return;
             }
 
-            // Suppress routine operational noise by default.
-            $suppressed_patterns = [
-                'File editors disabled',
-                'Auto-updates enabled',
-                'Error handler initialized',
-                'Health check initialized',
-            ];
-
-            foreach ( $suppressed_patterns as $pattern ) {
-                if ( strpos( $message, $pattern ) !== false ) {
-                    return;
-                }
-            }
-
-            error_log( $message );
+            // Collapse control characters so values like upload filenames can't forge extra log lines.
+            error_log( (string) preg_replace( '/[\x00-\x1F\x7F]+/', ' ', $message ) );
         }
     }
 

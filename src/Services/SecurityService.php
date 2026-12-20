@@ -64,7 +64,6 @@
             if ( ! defined( 'DISALLOW_FILE_EDIT' ) ) {
                 define( 'DISALLOW_FILE_EDIT', true );
             }
-            prof_guardian_log( '[Guardian] File editors disabled' );
         }
 
         /**
@@ -192,105 +191,31 @@
         }
 
         /**
-         * Grant Site Health capabilities to administrators
+         * Enforce lock mode through WordPress core's own file-modification switch.
          *
-         * @param array    $allcaps All user capabilities
-         * @param array    $caps    Required capabilities
-         * @param array    $args    Capability check arguments
-         * @param \WP_User $user    Current user
+         * Hooked to `file_mod_allowed`. Core's map_meta_cap() asks
+         * wp_is_file_mod_allowed( 'capability_update_core' ) for every capability in
+         * LOCK_BLOCKED_CAPS and adds `do_not_allow` when it is false — exactly how
+         * DISALLOW_FILE_MODS works. Unlike a `user_has_cap` filter this:
+         *  - also binds multisite super admins (they honour `do_not_allow`);
+         *  - leaves Site Health intact (`view_site_health_checks`, `update_https`);
+         *  - leaves automatic updates intact (they use the `automatic_updater` context).
          *
-         * @return array
+         * The `install_plugins` context is used by the Connectors screen (WP 7.0+)
+         * to hide plugin installation UI.
+         *
+         * @param mixed  $allowed Whether file modifications are allowed.
+         * @param string $context The usage context.
+         *
+         * @return mixed
          */
-        public function grantSiteHealthCaps( array $allcaps, array $caps, array $args, \WP_User $user ): array {
-            // Only grant capabilities to admins (capability-based check to support custom roles).
-            if ( empty( $allcaps['manage_options'] ) ) {
-                return $allcaps;
+        public function filterFileModAllowed( $allowed, $context = '' ) {
+            if ( $this->isLockModsEnabled()
+                 && in_array( $context, [ 'capability_update_core', 'install_plugins' ], true ) ) {
+                return false;
             }
 
-            // Grant only Site Health view capability for this request context.
-            $allcaps['view_site_health_checks'] = true;
-
-            return $allcaps;
-        }
-
-        /**
-         * Enforce lock mode by denying modification capabilities.
-         *
-         * This blocks direct requests to update/install endpoints even when UI links
-         * are hidden, by stripping capabilities at runtime.
-         *
-         * @param array    $allcaps All user capabilities
-         * @param array    $caps    Required capabilities
-         * @param array    $args    Capability check arguments
-         * @param \WP_User $user    Current user
-         *
-         * @return array
-         */
-        public function enforceLockModCapabilities( array $allcaps, array $caps, array $args, \WP_User $user ): array {
-            if ( ! $this->isLockModsEnabled() ) {
-                return $allcaps;
-            }
-
-            $requested_caps = array_filter( $caps, 'is_string' );
-            if ( empty( $requested_caps ) ) {
-                return $allcaps;
-            }
-
-            $requires_lock_filter = false;
-            foreach ( $requested_caps as $requested_cap ) {
-                if ( in_array( $requested_cap, self::LOCK_BLOCKED_CAPS, true ) ) {
-                    $requires_lock_filter = true;
-                    break;
-                }
-            }
-
-            if ( ! $requires_lock_filter ) {
-                return $allcaps;
-            }
-
-            // Preserve Site Health compatibility when WordPress checks update caps.
-            if ( $this->isSiteHealthContext() ) {
-                return $allcaps;
-            }
-
-            foreach ( $requested_caps as $requested_cap ) {
-                if ( in_array( $requested_cap, self::LOCK_BLOCKED_CAPS, true ) ) {
-                    $allcaps[ $requested_cap ] = false;
-                }
-            }
-
-            return $allcaps;
-        }
-
-        /**
-         * Determine whether the current request is a Site Health context.
-         *
-         * @return bool
-         */
-        protected function isSiteHealthContext(): bool {
-            global $pagenow;
-
-            if ( $pagenow === 'site-health.php' ) {
-                return true;
-            }
-
-            if ( defined( 'DOING_AJAX' )
-                 && DOING_AJAX
-                 && isset( $_REQUEST['action'] )
-                 && is_string( $_REQUEST['action'] ) ) {
-                $action = sanitize_key( wp_unslash( $_REQUEST['action'] ) );
-
-                $health_actions = [
-                    'health-check',
-                    'health-check-loopback',
-                    'health-check-background-updates',
-                    'health-check-files-integrity',
-                ];
-
-                return $action !== '' && in_array( $action, $health_actions, true );
-            }
-
-            return false;
+            return $allowed;
         }
 
         /**
@@ -383,7 +308,7 @@
                 '/r57shell/i',
                 '/shell[_-]?upload/i',
                 '/webshell/i',
-                '/cmd\./i',
+                '/^cmd\./i',
                 '/\.php\./i',
                 '/\.phtml\./i',
                 '/\.phar\./i',
@@ -438,6 +363,9 @@
         /**
          * Protect uploads directory with .htaccess
          *
+         * Guardian's rules are written as a marked block (BEGIN/END Prof Designs Guardian)
+         * so rules added by other plugins in the same file are preserved.
+         *
          * @return void
          */
         public function protectUploadsDirectory(): void {
@@ -457,6 +385,7 @@
                 }
             }
 
+            // Present both in the 1.x whole-file content and in the 1.2+ marked block.
             $marker = '# Prevent PHP execution in uploads directory';
 
             if ( file_exists( $htaccess_file ) ) {
@@ -464,27 +393,31 @@
                 if ( $existing_content !== '' && strpos( $existing_content, $marker ) !== false ) {
                     return;
                 }
-                // If the file exists but doesn't contain our marker (overwritten/modified), rewrite it below.
             }
 
-            $htaccess_content = <<<'HTACCESS'
- # Prevent PHP execution in uploads directory
- <FilesMatch "\.(?i:php\d*|phps|phtml|pht|phar|suspected|susp)$">
-   <IfModule !mod_authz_core.c>
-     Order allow,deny
-     Deny from all
-   </IfModule>
-   <IfModule mod_authz_core.c>
-     Require all denied
-   </IfModule>
- </FilesMatch>
- # Disable directory listing
- Options -Indexes
- HTACCESS;
+            $rules = [
+                $marker,
+                '<FilesMatch "\.(?i:php\d*|phps|phtml|pht|phar|suspected|susp)$">',
+                '  <IfModule !mod_authz_core.c>',
+                '    Order allow,deny',
+                '    Deny from all',
+                '  </IfModule>',
+                '  <IfModule mod_authz_core.c>',
+                '    Require all denied',
+                '  </IfModule>',
+                '</FilesMatch>',
+                '# Disable directory listing',
+                'Options -Indexes',
+            ];
 
-            $result = @file_put_contents( $htaccess_file, $htaccess_content, LOCK_EX );
+            if ( ! function_exists( 'insert_with_markers' ) ) {
+                require_once ABSPATH . 'wp-admin/includes/misc.php';
+            }
 
-            if ( $result !== false ) {
+            // Appends/updates only Guardian's marked block; other rules in the file are kept.
+            $result = insert_with_markers( $htaccess_file, 'Prof Designs Guardian', $rules );
+
+            if ( $result ) {
                 prof_guardian_log( '[Guardian] Created .htaccess in uploads directory' );
             } else {
                 prof_guardian_log( '[Guardian] Failed to create .htaccess in uploads directory' );
