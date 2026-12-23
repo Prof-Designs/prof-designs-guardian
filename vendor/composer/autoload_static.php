@@ -38,6 +38,7 @@ class ComposerStaticInit707cee0196ba05ee09ada7931ad20784
         'ProfDesigns\\Guardian\\Providers\\SecurityServiceProvider' => __DIR__ . '/../..' . '/src/Providers/SecurityServiceProvider.php',
         'ProfDesigns\\Guardian\\Providers\\ServiceProvider' => __DIR__ . '/../..' . '/src/Providers/ServiceProvider.php',
         'ProfDesigns\\Guardian\\Providers\\SetupServiceProvider' => __DIR__ . '/../..' . '/src/Providers/SetupServiceProvider.php',
+        'ProfDesigns\\Guardian\\Providers\\XmlRpcServiceProvider' => __DIR__ . '/../..' . '/src/Providers/XmlRpcServiceProvider.php',
         'ProfDesigns\\Guardian\\Services\\ApplicationPasswordsService' => __DIR__ . '/../..' . '/src/Services/ApplicationPasswordsService.php',
         'ProfDesigns\\Guardian\\Services\\AutoUpdateService' => __DIR__ . '/../..' . '/src/Services/AutoUpdateService.php',
         'ProfDesigns\\Guardian\\Services\\ErrorHandlerService' => __DIR__ . '/../..' . '/src/Services/ErrorHandlerService.php',
@@ -46,6 +47,7 @@ class ComposerStaticInit707cee0196ba05ee09ada7931ad20784
         'ProfDesigns\\Guardian\\Services\\PrivacyService' => __DIR__ . '/../..' . '/src/Services/PrivacyService.php',
         'ProfDesigns\\Guardian\\Services\\RestApiService' => __DIR__ . '/../..' . '/src/Services/RestApiService.php',
         'ProfDesigns\\Guardian\\Services\\SecurityService' => __DIR__ . '/../..' . '/src/Services/SecurityService.php',
+        'ProfDesigns\\Guardian\\Services\\XmlRpcService' => __DIR__ . '/../..' . '/src/Services/XmlRpcService.php',
     );
 
     public static function getInitializer(ClassLoader $loader)

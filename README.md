@@ -16,6 +16,7 @@ Lightweight WordPress monitoring and maintenance plugin.
 - REST API lockdown (authenticated users only by default; optional allowlist)
 - User enumeration and author privacy protection (author archives off by default)
 - Application Passwords disabled by default (optionally allowed for named users, e.g. an MCP account)
+- XML-RPC disabled by default (can be enabled per site)
 - Upload security hardening
 - Malicious file upload prevention
 - MU plugin compatible
@@ -30,6 +31,30 @@ Guardian is designed around a simple principle:
 
 If the website works correctly, Guardian stays silent.
 If problems appear, Guardian notifies administrators intelligently.
+
+## Quick Setup
+
+Minimum setup for most sites. Paste into `wp-config.php`, above the `/* That's all, stop editing! */` line, and change the email:
+
+```php
+/* Prof Designs Guardian */
+// define('PROFDESIGNS_GUARDIAN_AUTO_UPDATES', false);
+// define('PROFDESIGNS_GUARDIAN_LOCK_MODS', false);
+define('PROFDESIGNS_GUARDIAN_EMAIL', 'alerts@example.com'); // CHANGE: where alerts are sent
+define('PROFDESIGNS_GUARDIAN_REST_ALLOW', [
+   'contact-form-7/v1', // Contact Form 7 submissions
+   // 'wc/store',       // WooCommerce cart/checkout blocks
+   // 'oembed/1.0',     // Embeds of this site's posts on other sites
+]);
+
+// Uncomment only if the site needs it:
+// define('PROFDESIGNS_GUARDIAN_AUTO_UPDATE_EXCLUDE', ['woocommerce']);
+// define('PROFDESIGNS_GUARDIAN_APP_PASSWORDS', ['mcp-bot']);
+// define('PROFDESIGNS_GUARDIAN_XMLRPC', 'restricted');
+// define('PROFDESIGNS_GUARDIAN_AUTHOR_ARCHIVES', true);
+```
+
+Everything else is on by default. After setup, submit the site's forms while logged out: if one fails, look for a `wp-json` request returning `403` in the browser's network tab and add its route to `PROFDESIGNS_GUARDIAN_REST_ALLOW`.
 
 ## Optional wp-config.php Settings
 
@@ -77,6 +102,10 @@ define('PROFDESIGNS_GUARDIAN_PRIVACY', false);
 // Application Passwords: false (disabled), true (WordPress default) or a list of allowed users (IDs or logins)
 // Default: false (disabled for everyone)
 define('PROFDESIGNS_GUARDIAN_APP_PASSWORDS', ['mcp-bot', 5]);
+
+// XML-RPC (xmlrpc.php): false (disabled), 'restricted' (enabled without pingbacks) or true (WordPress default)
+// Default: false (disabled, 403)
+define('PROFDESIGNS_GUARDIAN_XMLRPC', 'restricted');
 
 // Block all SVG uploads (users without unfiltered_upload)
 // Default: true (SVG files with no scripts in them are allowed; SVG itself must be enabled by a plugin)
@@ -146,6 +175,21 @@ Application Passwords let external tools log in to the REST API and XML-RPC with
 - For MCP or other integrations, create a dedicated user with the lowest role that does the job and allow only that user.
 - Existing passwords stay saved and work again when re-enabled. Remove them from **Users → Profile** if they are no longer needed.
 - Add users from code with the `prof_guardian_app_passwords_allowed_users` filter (only when the constant is a list).
+
+### XML-RPC
+
+XML-RPC (`xmlrpc.php`) is the older remote API, a common target for password guessing and pingback abuse. It is **disabled by default**.
+
+| `PROFDESIGNS_GUARDIAN_XMLRPC` | Effect |
+|---|---|
+| not defined / `false` (default) | `xmlrpc.php` returns `403`; discovery link, pingback URL and `X-Pingback` header removed |
+| `'restricted'` | XML-RPC works, but without pingbacks |
+| `true` | WordPress default behaviour |
+
+- Enable it only on sites that need it, typically Jetpack or older publishing apps. Prefer `'restricted'` over `true`.
+- To see whether something still uses it, turn on `WP_DEBUG_LOG`: every blocked request is logged with its user agent.
+- Clients that log in with an Application Password also need `PROFDESIGNS_GUARDIAN_APP_PASSWORDS`.
+- XML-RPC login protection is left to the login security plugin (Wordfence).
 
 ### Upload Checks
 

@@ -26,6 +26,7 @@
     use ProfDesigns\Guardian\Providers\RestApiServiceProvider;
     use ProfDesigns\Guardian\Providers\PrivacyServiceProvider;
     use ProfDesigns\Guardian\Providers\ApplicationPasswordsServiceProvider;
+    use ProfDesigns\Guardian\Providers\XmlRpcServiceProvider;
     use ProfDesigns\Guardian\Providers\AutoUpdateServiceProvider;
     use ProfDesigns\Guardian\Providers\ErrorHandlerServiceProvider;
     use ProfDesigns\Guardian\Providers\HealthCheckServiceProvider;
@@ -81,6 +82,7 @@
             RestApiServiceProvider::class,       // REST API lockdown (no dependencies)
             PrivacyServiceProvider::class,       // Privacy / user enumeration (no dependencies)
             ApplicationPasswordsServiceProvider::class, // Application Passwords (no dependencies)
+            XmlRpcServiceProvider::class,        // XML-RPC (no dependencies)
             AutoUpdateServiceProvider::class,    // Auto-updates (no dependencies)
             ErrorHandlerServiceProvider::class,  // Error handler (depends on Mailer)
             HealthCheckServiceProvider::class,   // Health check (depends on Mailer)
