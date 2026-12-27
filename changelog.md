@@ -21,8 +21,9 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `Security` `/wp/v2/users*` limited to `edit_posts`/`list_users` (username enumeration); `/users/me` open to any logged-in user
 - `Security` User enumeration closed: author archives and `?author=N` return `404`; author removed from links, core sitemap, oEmbed and comment classes
 - `Security` Application Passwords and XML-RPC disabled by default
+- `Security` Guardian also loads on `wp-activate.php`, which skipped all protection; replace `prof-designs-guardian-loader.php` in `mu-plugins/` when updating
 - `Security` Upload checks also cover sideloads (REST raw-body, URL) and `wp_upload_bits()` (XML-RPC)
-- `Security` Uploads scanned for embedded PHP (polyglot images); HTML/JS and scripted SVG blocked without `unfiltered_upload`; script-free SVG allowed (`PROFDESIGNS_GUARDIAN_ALLOW_SVG` = `false` blocks all SVG); filter `prof_guardian_scan_upload_content`
+- `Security` Uploads scanned for embedded PHP (polyglot images); HTML/JS and scripted SVG blocked without `unfiltered_upload`; script-free SVG up to 5 MB allowed (`PROFDESIGNS_GUARDIAN_ALLOW_SVG` = `false` blocks all SVG); filter `prof_guardian_scan_upload_content`
 - `Security` Lock mode via core `file_mod_allowed` (like `DISALLOW_FILE_MODS`); now binds multisite super admins too
 - `Security` Uploads `.htaccess` written as a marked block; other plugins' rules preserved
 - `Security` Control characters stripped from log messages (log forging)

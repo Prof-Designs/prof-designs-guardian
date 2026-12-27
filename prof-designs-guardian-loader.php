@@ -7,12 +7,10 @@
         exit;
     }
 
-    if ( defined( 'WP_INSTALLING' ) && WP_INSTALLING ) {
-        return;
-    }
-
     $plugin_file = 'prof-designs-guardian/prof-designs-guardian.php';
 
+    // Do not skip this while WP_INSTALLING is set: core's public wp-activate.php sets it and
+    // still serves REST requests. Install-time database writes are skipped by the providers.
     require_once WPMU_PLUGIN_DIR . '/' . $plugin_file;
 
     add_action( 'pre_current_active_plugins', function () use ( $plugin_file ) {

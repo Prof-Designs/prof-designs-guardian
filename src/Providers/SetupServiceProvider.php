@@ -35,6 +35,11 @@
          * @return void
          */
         public function boot(): void {
+            // The database may not be ready during an install or upgrade.
+            if ( wp_installing() ) {
+                return;
+            }
+
             // Run setup on init
             add_action( 'init', [ $this, 'runSetup' ], 5 );
 

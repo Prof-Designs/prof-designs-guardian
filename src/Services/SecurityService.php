@@ -433,18 +433,27 @@
                 return __( 'File upload blocked: "%s" is a file type that can run scripts.', 'prof-designs-guardian' );
             }
 
-            $svg = $tmp_name
-                   !== '' ? @file_get_contents( $tmp_name, false, null, 0, self::CONTENT_SCAN_FULL_LIMIT ) : false;
+            // Too large to check in full: rejected, because a script could follow the checked part.
+            $svg = $tmp_name !== ''
+                   && @filesize( $tmp_name )
+                      <= self::CONTENT_SCAN_FULL_LIMIT ? @file_get_contents( $tmp_name ) : false;
             if ( $svg !== false && $ext === 'svgz' && function_exists( 'gzdecode' ) ) {
-                $svg = @gzdecode( $svg );
+                $svg = @gzdecode( $svg, self::CONTENT_SCAN_FULL_LIMIT );
             }
 
-            if ( ! is_string( $svg ) || $svg === '' ) {
+            // Control characters are invalid in XML 1.0; here they mean another encoding (UTF-16,
+            // ISO-2022-JP) that would hide markup from the patterns below.
+            if ( ! is_string( $svg ) || $svg === '' || preg_match( '/[\x00-\x08\x0B\x0C\x0E-\x1F]/', $svg ) !== 0 ) {
                 return __( 'File upload blocked: "%s" could not be checked.', 'prof-designs-guardian' );
             }
 
-            $active = '/<script|<foreignobject|<iframe|<embed|<object|<!entity|\son[a-z]+\s*=|javascript\s*:|data\s*:\s*text\/html/i';
-            if ( preg_match( $active, $svg ) ) {
+            // Read it like a browser: decode references (&#106;avascript:), allow a namespace prefix
+            // (<s:script>), ignore line breaks and tabs inside URLs. A regex error counts as a match.
+            $svg    = html_entity_decode( $svg, ENT_QUOTES | ENT_XML1, 'UTF-8' );
+            $active = '/<(?:[^\s<>:]++:)?(?:script|foreignobject|iframe|embed|object)|<!entity|<\?xml-stylesheet|\son[a-z]+\s*=/i';
+            $urls   = '/javascript:|data:text\/html/i';
+            if ( preg_match( $active, $svg ) !== 0
+                 || preg_match( $urls, str_replace( [ "\t", "\n", "\r", ' ' ], '', $svg ) ) !== 0 ) {
                 return __( 'File upload blocked: "%s" contains scripts.', 'prof-designs-guardian' );
             }
 

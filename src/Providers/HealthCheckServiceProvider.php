@@ -83,6 +83,11 @@
          * @return void
          */
         public function ensureScheduledHealthCheck(): void {
+            // The database may not be ready during an install or upgrade.
+            if ( wp_installing() ) {
+                return;
+            }
+
             $has_action_scheduler = function_exists( 'as_next_scheduled_action' )
                                     && function_exists( 'as_schedule_recurring_action' );
 
