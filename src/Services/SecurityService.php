@@ -389,10 +389,12 @@
             /**
              * Filters whether Guardian scans an upload's content for embedded code.
              *
-             * @param bool  $scan Whether to scan. Default true.
+             * @param bool  $scan Whether to scan. Default true; false for a plugin or theme ZIP
+             *                    uploaded on the installer screen, see isInstallerPackage().
              * @param array $file Upload file data (name, tmp_name, ...).
              */
-            if ( $tmp_name !== '' && apply_filters( 'prof_guardian_scan_upload_content', true, $file ) ) {
+            if ( $tmp_name !== ''
+                 && apply_filters( 'prof_guardian_scan_upload_content', ! $this->isInstallerPackage( $last_ext, $tmp_name ), $file ) ) {
                 $marker = $this->findEmbeddedCode( $tmp_name );
                 if ( $marker !== null ) {
                     $file['error'] = sprintf( __( 'File upload blocked: "%s" contains embedded code.', 'prof-designs-guardian' ), $filename );
@@ -403,6 +405,33 @@
             }
 
             return $file;
+        }
+
+        /**
+         * Whether the file is a plugin or theme ZIP uploaded on the installer screen
+         * (Plugins/Themes → Add New → Upload).
+         *
+         * These packages contain PHP by design, and ZIP tools store small files uncompressed,
+         * so the embedded-code scan would reject many of them. The capabilities are the ones
+         * core requires on that screen; while lock mode is active nobody has them.
+         *
+         * @param string $ext      Lowercase last extension.
+         * @param string $tmp_name Path to the uploaded file.
+         *
+         * @return bool
+         */
+        private function isInstallerPackage( string $ext, string $tmp_name ): bool {
+            if ( $ext !== 'zip' || $tmp_name === '' ) {
+                return false;
+            }
+
+            foreach ( [ 'pluginzip' => 'upload_plugins', 'themezip' => 'upload_themes' ] as $field => $capability ) {
+                if ( ( $_FILES[ $field ]['tmp_name'] ?? '' ) === $tmp_name && current_user_can( $capability ) ) {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         /**
@@ -435,8 +464,7 @@
 
             // Too large to check in full: rejected, because a script could follow the checked part.
             $svg = $tmp_name !== ''
-                   && @filesize( $tmp_name )
-                      <= self::CONTENT_SCAN_FULL_LIMIT ? @file_get_contents( $tmp_name ) : false;
+                   && @filesize( $tmp_name ) <= self::CONTENT_SCAN_FULL_LIMIT ? @file_get_contents( $tmp_name ) : false;
             if ( $svg !== false && $ext === 'svgz' && function_exists( 'gzdecode' ) ) {
                 $svg = @gzdecode( $svg, self::CONTENT_SCAN_FULL_LIMIT );
             }

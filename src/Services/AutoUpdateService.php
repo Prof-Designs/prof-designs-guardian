@@ -62,7 +62,8 @@
          * Runs at priority 999 to ensure it fires after any plugin that opts out via
          * its own `auto_update_plugin` filter (e.g. Wordfence at priority 10 or 99).
          * Returns true — Guardian's purpose is to keep everything updated — except for
-         * plugins explicitly excluded via getExcludedPlugins(), which always get false.
+         * plugins explicitly excluded via getExcludedPlugins() and releases flagged as not
+         * safe to auto-update, which always get false.
          *
          * @param mixed $update Whether to update (null = no decision yet, false = opted out).
          * @param mixed $item   Plugin update data object from the updates transient.
@@ -70,7 +71,49 @@
          * @return bool
          */
         public function enablePluginUpdates( $update, $item = null ): bool {
-            return ! $this->isPluginExcluded( $item );
+            return ! $this->isReleaseStopped( $item ) && ! $this->isPluginExcluded( $item );
+        }
+
+        /**
+         * Whether the update offer itself says it must not be installed automatically.
+         *
+         * Core turns `disable_autoupdate` into $update = false *before* the auto_update_*
+         * filters run, so a priority-999 `true` would silently override it.
+         *
+         * @param mixed $item Update data object.
+         *
+         * @return bool
+         */
+        private function isReleaseStopped( $item ): bool {
+            return is_object( $item ) && ! empty( $item->disable_autoupdate );
+        }
+
+        /**
+         * Whether an earlier failure forbids this automatic core update.
+         *
+         * Same rules as Core_Upgrader::should_update_to_version(): never after a critical
+         * failure (files may be half-copied), and not the same update again unless the failure
+         * was temporary. Core clears the record after the next successful core update.
+         *
+         * @param mixed $item Core update offer object.
+         *
+         * @return bool
+         */
+        private function isCoreUpdateBlockedByFailure( $item ): bool {
+            $failure = get_site_option( 'auto_core_update_failed' );
+            if ( ! is_array( $failure ) ) {
+                return false;
+            }
+
+            if ( ! empty( $failure['critical'] ) ) {
+                return true;
+            }
+
+            return empty( $failure['retry'] )
+                   && is_object( $item )
+                   && isset( $item->current, $failure['attempted'], $failure['current'] )
+                   && $item->current === $failure['attempted']
+                   && get_bloginfo( 'version' ) === $failure['current'];
         }
 
         /**
@@ -159,7 +202,7 @@
          * Enable automatic theme updates.
          *
          * Runs at priority 999 to override any theme opt-outs.
-         * Always returns true.
+         * Returns true, except for releases flagged as not safe to auto-update.
          *
          * @param mixed $update Whether to update (null = no decision yet, false = opted out).
          * @param mixed $item   Theme update data object from the updates transient.
@@ -167,7 +210,7 @@
          * @return bool
          */
         public function enableThemeUpdates( $update, $item = null ): bool {
-            return true;
+            return ! $this->isReleaseStopped( $item );
         }
 
         /**
@@ -177,6 +220,8 @@
          * WP_AUTO_UPDATE_CORE explicitly in wp-config.php. Core converts that constant into
          * $update *before* this filter runs, so a priority-999 `true` would silently
          * override it; when the constant is defined, core's own decision is kept.
+         * Releases flagged as not safe to auto-update and updates blocked by an earlier
+         * failure are never forced.
          * AUTOMATIC_UPDATER_DISABLED is honoured by core before the filter is reached.
          *
          * @param mixed $update Whether to update (null = no decision yet, false = opted out).
@@ -189,7 +234,7 @@
                 return (bool) $update;
             }
 
-            return true;
+            return ! $this->isReleaseStopped( $item ) && ! $this->isCoreUpdateBlockedByFailure( $item );
         }
 
         /**

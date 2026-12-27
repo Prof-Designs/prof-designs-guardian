@@ -198,7 +198,7 @@ Every upload path is checked: Media Library and form uploads, REST media uploads
 - **Name:** executable extensions (`.php`, `.phtml`, `.phar`, `.sh`, `.exe`…), double extensions (`shell.php.jpg`), `.user.ini`, `.htaccess`, known web-shell names.
 - **Type:** WordPress's own check that the content matches the extension, also on XML-RPC uploads where core skips it.
 - **Scripts in the browser:** HTML and JavaScript are blocked unless the user has `unfiltered_upload` (stops e.g. an editor uploading a file that attacks an admin). SVG files up to 5 MB are allowed when no scripts are found in them (pair with an SVG sanitizer plugin); set `PROFDESIGNS_GUARDIAN_ALLOW_SVG` to `false` to block all SVG.
-- **Embedded code:** files are scanned for `<?php` and `__halt_compiler` (all files) and `<?=` / `eval(base64_decode(…` (text files). This catches images with PHP hidden inside, which pass WordPress's image check. Files up to 5 MB are scanned in full, larger ones at the start and end.
+- **Embedded code:** files are scanned for `<?php` and `__halt_compiler` (all files) and `<?=` / `eval(base64_decode(…` (text files). This catches images with PHP hidden inside, which pass WordPress's image check. Files up to 5 MB are scanned in full, larger ones at the start and end. Plugin and theme ZIPs uploaded on the installer screens (possible only while `PROFDESIGNS_GUARDIAN_LOCK_MODS` is `false`) are not scanned, because they contain PHP by design.
 
 Skip the content scan for specific files (e.g. ZIP archives of code samples):
 
@@ -211,7 +211,7 @@ add_filter('prof_guardian_scan_upload_content', function (bool $scan, array $fil
 **Security Protection Levels:**
 - **File editing** - Always blocked (theme/plugin editors disabled)
 - **Plugin/Theme modifications** - Blocked by default via `PROFDESIGNS_GUARDIAN_LOCK_MODS`
-- **Automatic updates** - Enabled by default via `PROFDESIGNS_GUARDIAN_AUTO_UPDATES`; runs at filter priority 999 to override any per-plugin/theme opt-outs. Core updates (including major versions) are forced too, **unless** `WP_AUTO_UPDATE_CORE` is defined in `wp-config.php` — then WordPress's own setting is respected.
+- **Automatic updates** - Enabled by default via `PROFDESIGNS_GUARDIAN_AUTO_UPDATES`; runs at filter priority 999 to override any per-plugin/theme opt-outs. Core updates (including major versions) are forced too, **unless** `WP_AUTO_UPDATE_CORE` is defined in `wp-config.php` — then WordPress's own setting is respected. Two WordPress safety stops are never overridden: releases flagged as not safe to auto-update, and a core update that already failed. After a critical core failure, automatic core updates stay paused until one manual core update succeeds.
 - **Excluded plugins** - Plugins listed in `PROFDESIGNS_GUARDIAN_AUTO_UPDATE_EXCLUDE` (or via the `prof_guardian_auto_update_excluded_plugins` filter) are never auto-updated and show "Auto-updates disabled" on the Plugins screen. All other plugins are still forced. Because the default lock also blocks manual updates, update an excluded plugin by temporarily setting `PROFDESIGNS_GUARDIAN_LOCK_MODS` to `false` (see below).
 
 **Configuration Scenarios:**
