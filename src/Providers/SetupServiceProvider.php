@@ -46,8 +46,8 @@
             // Run uploads protection on init
             add_action( 'init', [ $this, 'protectUploads' ], 5 );
 
-            // Restore capabilities on admin_init if needed
-            if ( is_admin() && ! get_option( 'prof_guardian_caps_restored_v3' ) ) {
+            // Restore and clean up capabilities on admin_init if needed
+            if ( is_admin() && ! get_option( 'prof_guardian_caps_restored_v4' ) ) {
                 add_action( 'admin_init', [ $this, 'restoreCapabilities' ], 3 );
             }
         }
@@ -115,13 +115,13 @@
         }
 
         /**
-         * Restore capabilities for Site Health compatibility
+         * Restore capabilities for Site Health compatibility and remove the ones 1.1.x added by mistake
          *
          * @return void
          */
         public function restoreCapabilities(): void {
             // Check if restoration has already been done
-            if ( get_option( 'prof_guardian_caps_restored_v3' ) ) {
+            if ( get_option( 'prof_guardian_caps_restored_v4' ) ) {
                 return;
             }
 
@@ -131,20 +131,29 @@
             if ( $admin_role ) {
                 // upload_plugins / upload_themes are meta caps (mapped to install_* by core),
                 // so they never belong on a role.
-                $caps_to_restore = array_diff( SecurityService::LOCK_BLOCKED_CAPS, [
-                    'upload_plugins',
-                    'upload_themes',
-                ] );
-                foreach ( $caps_to_restore as $cap ) {
-                    if ( ! $admin_role->has_cap( $cap ) ) {
-                        $admin_role->add_cap( $cap, true );
-                        prof_guardian_log( "[Guardian] Restored {$cap} to administrator role" );
+                $meta_caps = [ 'upload_plugins', 'upload_themes' ];
+
+                // Skipped if 1.1.x already restored them: anything missing since then was removed on purpose.
+                if ( ! get_option( 'prof_guardian_caps_restored_v3' ) ) {
+                    foreach ( array_diff( SecurityService::LOCK_BLOCKED_CAPS, $meta_caps ) as $cap ) {
+                        if ( ! $admin_role->has_cap( $cap ) ) {
+                            $admin_role->add_cap( $cap, true );
+                            prof_guardian_log( "[Guardian] Restored {$cap} to administrator role" );
+                        }
+                    }
+                }
+
+                // 1.1.x stored the meta caps on the role.
+                foreach ( $meta_caps as $cap ) {
+                    if ( isset( $admin_role->capabilities[ $cap ] ) ) {
+                        $admin_role->remove_cap( $cap );
+                        prof_guardian_log( "[Guardian] Removed {$cap} from administrator role" );
                     }
                 }
             }
 
             // Mark restoration as complete
-            update_option( 'prof_guardian_caps_restored_v3', true, false );
+            update_option( 'prof_guardian_caps_restored_v4', true, false );
 
             prof_guardian_log( '[Guardian] Capability restoration complete' );
         }

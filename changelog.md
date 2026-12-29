@@ -24,7 +24,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `Fixed` Forced auto-updates overriding WordPress's safety stops: releases with `disable_autoupdate` and core updates that already failed
 - `Fixed` `E_STRICT` deprecation on PHP 8.4; HTML entities in email subjects/bodies
 - `Fixed` Upload pattern `cmd.` blocking names like `rcmd.pdf`
-- `Fixed` Capability migration adding meta caps `upload_plugins` / `upload_themes` to administrators
+- `Fixed` Capability migration adding meta caps `upload_plugins` / `upload_themes` to administrators; ones left by 1.1.x are removed (key bumped to `prof_guardian_caps_restored_v4`)
 - `Security` REST API requires login by default (`403`); visitor-facing routes (Contact Form 7, WooCommerce, oEmbed) must be allowlisted
 - `Security` `/wp/v2/users*` limited to `edit_posts`/`list_users` (username enumeration); `/users/me` open to any logged-in user
 - `Security` User enumeration closed: author archives and `?author=N` return `404`; author removed from links, core sitemap, oEmbed and comment classes
