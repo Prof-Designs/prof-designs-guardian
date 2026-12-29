@@ -195,7 +195,7 @@ XML-RPC (`xmlrpc.php`) is the older remote API, a common target for password gue
 
 Every upload path is checked: Media Library and form uploads, REST media uploads, files fetched from a URL, and XML-RPC media uploads.
 
-- **Name:** executable extensions (`.php`, `.phtml`, `.phar`, `.sh`, `.exe`…), double extensions (`shell.php.jpg`), `.user.ini`, `.htaccess`, known web-shell names.
+- **Name:** executable extensions (`.php`, `.phtml`, `.phar`, `.sh`, `.exe`…), double extensions (`shell.php.jpg`; website addresses like `www.example.com.jpg` are allowed), `.user.ini`, `.htaccess`, known web-shell names.
 - **Type:** WordPress's own check that the content matches the extension, also on XML-RPC uploads where core skips it.
 - **Scripts in the browser:** HTML and JavaScript are blocked unless the user has `unfiltered_upload` (stops e.g. an editor uploading a file that attacks an admin). SVG files up to 5 MB are allowed when no scripts are found in them (pair with an SVG sanitizer plugin); set `PROFDESIGNS_GUARDIAN_ALLOW_SVG` to `false` to block all SVG.
 - **Embedded code:** files are scanned for `<?php` and `__halt_compiler` (all files) and `<?=` / `eval(base64_decode(…` (text files). This catches images with PHP hidden inside, which pass WordPress's image check. Files up to 5 MB are scanned in full, larger ones at the start and end. Plugin and theme ZIPs uploaded on the installer screens (possible only while `PROFDESIGNS_GUARDIAN_LOCK_MODS` is `false`) are not scanned, because they contain PHP by design.

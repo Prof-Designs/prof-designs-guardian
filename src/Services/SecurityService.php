@@ -308,9 +308,11 @@
                 return $file;
             }
 
-            // Block dangerous double extensions like payload.php.jpg.
+            // Block dangerous double extensions like payload.php.jpg. Extensions that are also domain
+            // endings are allowed here, because people name files after websites (www.example.com.png);
+            // core makes them harmless when it saves the file (www.example.com_.png).
             if ( count( $path_parts ) > 2 ) {
-                $middle_parts = array_slice( $path_parts, 0, - 1 );
+                $middle_parts = array_diff( array_slice( $path_parts, 1, - 1 ), [ 'com', 'pl', 'py', 'sh', 'so' ] );
                 foreach ( $middle_parts as $part ) {
                     if ( in_array( (string) $part, $blocked_extensions, true ) ) {
                         $file['error'] = sprintf( __( 'File upload blocked: "%s" contains a suspicious double extension.', 'prof-designs-guardian' ), $filename );
