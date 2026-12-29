@@ -558,7 +558,8 @@
          * Hooked to `wp_upload_bits`: returning a string aborts the write with that error.
          *
          * The bits are copied to a temporary file so the same name and content checks
-         * as blockSuspiciousUploads() apply.
+         * as blockSuspiciousUploads() apply. If that copy cannot be made, the upload is
+         * rejected: the content would otherwise be written unchecked.
          *
          * @param array|string $upload Upload data (name, bits, time), or an error string from an earlier filter.
          *
@@ -569,14 +570,21 @@
                 return $upload;
             }
 
-            $file = [
+            $file        = [
                 'name'     => $upload['name'],
                 'tmp_name' => '',
             ];
-            $tmp  = '';
-            $bits = $upload['bits'] ?? '';
+            $tmp         = '';
+            $bits        = $upload['bits'] ?? '';
+            $has_content = $bits !== '' && $bits !== false;
 
-            if ( is_string( $bits ) && $bits !== '' && function_exists( 'wp_tempnam' ) ) {
+            if ( $has_content ) {
+                // Core loads wp_tempnam() only in wp-admin and xmlrpc.php; plugins also call
+                // wp_upload_bits() on the front end, in REST requests and in cron.
+                if ( ! function_exists( 'wp_tempnam' ) ) {
+                    require_once ABSPATH . 'wp-admin/includes/file.php';
+                }
+
                 $tmp = (string) wp_tempnam( $upload['name'] );
                 if ( $tmp !== '' && @file_put_contents( $tmp, $bits ) !== false ) {
                     $file['tmp_name'] = $tmp;
@@ -585,6 +593,12 @@
 
             try {
                 $checked = $this->blockSuspiciousUploads( $file );
+
+                // Fail closed: no temporary copy means the content checks were skipped.
+                if ( empty( $checked['error'] ) && $has_content && $file['tmp_name'] === '' ) {
+                    $checked['error'] = sprintf( __( 'File upload blocked: "%s" could not be checked.', 'prof-designs-guardian' ), $upload['name'] );
+                    prof_guardian_log( "[Guardian] Blocked upload (upload_bits: temporary file could not be written): {$upload['name']}" );
+                }
 
                 // Same content check core applies to form uploads and sideloads in _wp_handle_upload():
                 // the content must match the extension (e.g. a ".jpg" must be a real image).
