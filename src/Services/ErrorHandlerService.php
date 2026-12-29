@@ -37,14 +37,14 @@
          *
          * @var Application
          */
-        protected Application $app;
+        private Application $app;
 
         /**
          * Mailer service instance
          *
          * @var MailerService
          */
-        protected MailerService $mailer;
+        private MailerService $mailer;
 
         /**
          * ErrorHandlerService constructor
@@ -89,6 +89,12 @@
                     require_once ABSPATH . WPINC . '/pluggable.php';
                 }
 
+                // If the error interrupted a database transaction, MySQL undoes everything in it
+                // when the request ends. End it now, or the email throttle is undone as well and
+                // its row stays locked for other requests while the email is being sent.
+                global $wpdb;
+                $wpdb->query( 'ROLLBACK' );
+
                 $this->sendErrorNotification( $error );
             } catch ( \Throwable $e ) {
                 error_log( '[Guardian] Fatal error notification failed: ' . $e->getMessage() );
@@ -102,7 +108,7 @@
          *
          * @return void
          */
-        protected function sendErrorNotification( array $error ): void {
+        private function sendErrorNotification( array $error ): void {
             $recipient_email = $this->mailer->getRecipientEmail();
             if ( ! $recipient_email ) {
                 return;
@@ -134,10 +140,10 @@
          *
          * @return string
          */
-        protected function getErrorKey( array $error ): string {
+        private function getErrorKey( array $error ): string {
             $message = preg_replace( '/\d+/', 'N', (string) ( $error['message'] ?? '' ) );
 
-            return md5( (string) $message . (string) ( $error['file'] ?? '' ) . (string) ( $error['line'] ?? '' ) );
+            return md5( $message . ( $error['file'] ?? '' ) . ( $error['line'] ?? '' ) );
         }
 
         /**
@@ -147,7 +153,7 @@
          *
          * @return string
          */
-        protected function getErrorType( int $type ): string {
+        private function getErrorType( int $type ): string {
             return self::FATAL_ERROR_TYPES[ $type ] ?? 'Unknown Error';
         }
     }

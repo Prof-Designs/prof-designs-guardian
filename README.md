@@ -61,7 +61,7 @@ Everything else is on by default. After setup, submit the site's forms while log
 **By default (no configuration needed):**
 - Auto-updates: **ENABLED**
 - Manual changes: **BLOCKED**
-- Email alerts: sent to site admin email
+- Email alerts: sent to site admin email. The same error is emailed once per 24 hours; if sending fails, all Guardian emails pause for 15 minutes
 
 **To customize, add these constants to wp-config.php:**
 

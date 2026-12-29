@@ -20,6 +20,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `Changed` Fewer DB queries per request (health-check scheduling, autoloaded timestamps); `Requires at least: 5.7` header
 - `Fixed` Fatal-error alert crash when `wp_mail()` isn't loaded yet
 - `Fixed` Fatal-error anti-flood bypass via changing numbers; capped at 25 emails / 24 h
+- `Fixed` Alert emails tying up PHP workers while the mail server is down: one email is sent at a time, SMTP timeout is 15 seconds, and a failed send pauses all Guardian emails for 15 minutes
 - `Fixed` Core auto-updates overriding `WP_AUTO_UPDATE_CORE`
 - `Fixed` Forced auto-updates overriding WordPress's safety stops: releases with `disable_autoupdate` and core updates that already failed
 - `Fixed` `E_STRICT` deprecation on PHP 8.4; HTML entities in email subjects/bodies
