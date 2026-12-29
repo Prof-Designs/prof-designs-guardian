@@ -17,6 +17,14 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `Added` Application Passwords control: `PROFDESIGNS_GUARDIAN_APP_PASSWORDS` (`false` default, `true`, or list of allowed users), filter `prof_guardian_app_passwords_allowed_users`
 - `Added` XML-RPC control: `PROFDESIGNS_GUARDIAN_XMLRPC` (`false` default, `'restricted'` without pingbacks, `true`)
 - `Added` Per-plugin auto-update exclusions: `PROFDESIGNS_GUARDIAN_AUTO_UPDATE_EXCLUDE`, filter `prof_guardian_auto_update_excluded_plugins` (#11)
+- `Changed` Fewer DB queries per request (health-check scheduling, autoloaded timestamps); `Requires at least: 5.7` header
+- `Fixed` Fatal-error alert crash when `wp_mail()` isn't loaded yet
+- `Fixed` Fatal-error anti-flood bypass via changing numbers; capped at 25 emails / 24 h
+- `Fixed` Core auto-updates overriding `WP_AUTO_UPDATE_CORE`
+- `Fixed` Forced auto-updates overriding WordPress's safety stops: releases with `disable_autoupdate` and core updates that already failed
+- `Fixed` `E_STRICT` deprecation on PHP 8.4; HTML entities in email subjects/bodies
+- `Fixed` Upload pattern `cmd.` blocking names like `rcmd.pdf`
+- `Fixed` Capability migration adding meta caps `upload_plugins` / `upload_themes` to administrators
 - `Security` REST API requires login by default (`403`); visitor-facing routes (Contact Form 7, WooCommerce, oEmbed) must be allowlisted
 - `Security` `/wp/v2/users*` limited to `edit_posts`/`list_users` (username enumeration); `/users/me` open to any logged-in user
 - `Security` User enumeration closed: author archives and `?author=N` return `404`; author removed from links, core sitemap, oEmbed and comment classes
@@ -27,14 +35,6 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `Security` Lock mode via core `file_mod_allowed` (like `DISALLOW_FILE_MODS`); now binds multisite super admins too
 - `Security` Uploads `.htaccess` written as a marked block; other plugins' rules preserved
 - `Security` Control characters stripped from log messages (log forging)
-- `Fixed` Fatal-error alert crash when `wp_mail()` isn't loaded yet
-- `Fixed` Fatal-error anti-flood bypass via changing numbers; capped at 25 emails / 24 h
-- `Fixed` Core auto-updates overriding `WP_AUTO_UPDATE_CORE`
-- `Fixed` Forced auto-updates overriding WordPress's safety stops: releases with `disable_autoupdate` and core updates that already failed
-- `Fixed` `E_STRICT` deprecation on PHP 8.4; HTML entities in email subjects/bodies
-- `Fixed` Upload pattern `cmd.` blocking names like `rcmd.pdf`
-- `Fixed` Capability migration adding meta caps `upload_plugins` / `upload_themes` to administrators
-- `Changed` Fewer DB queries per request (health-check scheduling, autoloaded timestamps); `Requires at least: 5.7` header
 - `Removed` Old capability-lock and Site Health workaround methods, per-theme action-link hooks, dead Action Scheduler fallback
 
 ## 1.1.1 - 08.07.2026

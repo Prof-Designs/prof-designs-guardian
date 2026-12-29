@@ -92,8 +92,9 @@
          * Whether an earlier failure forbids this automatic core update.
          *
          * Same rules as Core_Upgrader::should_update_to_version(): never after a critical
-         * failure (files may be half-copied), and not the same update again unless the failure
-         * was temporary. Core clears the record after the next successful core update.
+         * failure (files may be half-copied), no `.1.next.minor` offer while still on the version
+         * that failed to update, and not the same update again unless the failure was temporary.
+         * Core clears the record after the next successful core update.
          *
          * @param mixed $item Core update offer object.
          *
@@ -109,11 +110,21 @@
                 return true;
             }
 
+            // The remaining rules only apply while the site is still on the version that failed to update.
+            if ( ! is_object( $item )
+                 || ! isset( $item->current, $failure['current'] )
+                 || get_bloginfo( 'version' ) !== $failure['current'] ) {
+                return false;
+            }
+
+            // Placeholder minor offer: core refuses it whatever was attempted, even when a retry is allowed.
+            if ( strpos( (string) $item->current, '.1.next.minor' ) !== false ) {
+                return true;
+            }
+
             return empty( $failure['retry'] )
-                   && is_object( $item )
-                   && isset( $item->current, $failure['attempted'], $failure['current'] )
-                   && $item->current === $failure['attempted']
-                   && get_bloginfo( 'version' ) === $failure['current'];
+                   && isset( $failure['attempted'] )
+                   && $item->current === $failure['attempted'];
         }
 
         /**
