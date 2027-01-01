@@ -13,7 +13,6 @@ Lightweight WordPress Maintenance & Monitoring. Keeps WordPress updated, watches
 - Anti-flood protection
 - File editor protection (blocks theme/plugin editors)
 - Plugin/theme installation lockdown (optional)
-- Upload checks (dangerous file names, scripts in SVG/HTML)
 - MU plugin compatible
 - Secure local-first architecture
 
@@ -69,19 +68,7 @@ define('PROFDESIGNS_GUARDIAN_AUTO_UPDATES', false);
 // that you update manually). Use the plugin folder name or its basename.
 // Default: none excluded
 define('PROFDESIGNS_GUARDIAN_AUTO_UPDATE_EXCLUDE', ['woocommerce', 'my-plugin/my-plugin.php']);
-
-// Block all SVG uploads (users without unfiltered_upload)
-// Default: true (SVG files with no scripts in them are allowed; SVG itself must be enabled by a plugin)
-define('PROFDESIGNS_GUARDIAN_ALLOW_SVG', false);
 ```
-
-### Upload Checks
-
-Every upload path is checked: Media Library and form uploads, REST media uploads, files fetched from a URL, and XML-RPC media uploads.
-
-- **Name:** executable extensions (`.php`, `.phtml`, `.phar`, `.sh`, `.exe`…), double extensions (`shell.php.jpg`; website addresses like `www.example.com.jpg` are allowed), `.user.ini`, `.htaccess`, known web-shell names.
-- **Type:** WordPress's own check that the content matches the extension, also on XML-RPC uploads where core skips it.
-- **Scripts in the browser:** HTML and JavaScript are blocked unless the user has `unfiltered_upload` (stops e.g. an editor uploading a file that attacks an admin). SVG files up to 5 MB are allowed when no scripts are found in them (pair with an SVG sanitizer plugin); set `PROFDESIGNS_GUARDIAN_ALLOW_SVG` to `false` to block all SVG.
 
 **Security Protection Levels:**
 - **File editing** - Always blocked (theme/plugin editors disabled)

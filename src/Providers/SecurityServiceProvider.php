@@ -65,11 +65,5 @@
                     add_action( 'admin_bar_menu', [ $security, 'removeAdminBarUpdates' ], 999 );
                 }
             }
-
-            // File upload filtering applies everywhere: form uploads, sideloads (REST raw-body
-            // uploads, URL sideloads) and raw bits (XML-RPC media uploads).
-            add_filter( 'wp_handle_upload_prefilter', [ $security, 'blockSuspiciousUploads' ] );
-            add_filter( 'wp_handle_sideload_prefilter', [ $security, 'blockSuspiciousUploads' ] );
-            add_filter( 'wp_upload_bits', [ $security, 'blockSuspiciousUploadBits' ] );
         }
     }

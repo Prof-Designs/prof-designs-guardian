@@ -20,7 +20,7 @@
                 return;
             }
 
-            // Collapse control characters so values like upload filenames can't forge extra log lines.
+            // Collapse control characters so values like error messages can't forge extra log lines.
             error_log( (string) preg_replace( '/[\x00-\x1F\x7F]+/', ' ', $message ) );
         }
     }
