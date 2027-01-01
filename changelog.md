@@ -17,6 +17,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `Changed` Activation email lists only active features
 - `Changed` Fewer database queries per request; `Requires at least: 5.7` header
 - `Fixed` Fatal-error alert crash when `wp_mail()` isn't loaded yet
+- `Fixed` Fatal-error alert could stop WordPress from undoing a plugin auto-update that crashes the site
 - `Fixed` Fatal-error alert floods: errors that differ only by numbers count as one; max 25 emails / 24 h
 - `Fixed` Alerts slowing down the site while the mail server is down: one email at a time, 15 s timeout, 15 min pause after a failure
 - `Fixed` Auto-updates overriding `WP_AUTO_UPDATE_CORE` and WordPress's own safety stops

@@ -45,6 +45,12 @@
          * @return void
          */
         public function handleFatalError(): void {
+            // WordPress loads the site once to test a plugin update, and looks for a fatal error only after this
+            // handler. A warning raised while sending the email would hide it, and the update would not be undone.
+            if ( defined( 'WP_SANDBOX_SCRAPING' ) && WP_SANDBOX_SCRAPING ) {
+                return;
+            }
+
             $error = error_get_last();
 
             if ( $error === null ) {

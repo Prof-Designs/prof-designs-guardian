@@ -12,7 +12,7 @@ Lightweight WordPress Maintenance & Monitoring. Keeps WordPress updated, watches
 - Anti-flood protection
 - File editor protection (blocks theme/plugin editors)
 - Plugin/theme installation lockdown (optional)
-- MU plugin compatible
+- Runs as a must-use (MU) plugin
 - Secure local-first architecture
 
 ## Philosophy
@@ -135,7 +135,9 @@ The changes take effect automatically on the next admin page load. No need to de
 
 ## Installation as Must-Use Plugin
 
-To ensure Guardian is always active and cannot be accidentally deactivated, install it as a Must-Use (MU) plugin.
+Guardian is made to run only as a Must-Use (MU) plugin, so it is always active and cannot be accidentally deactivated. Do not install it as a normal plugin.
+
+If it is already active as a normal plugin, deactivate and delete it first. With both copies active, the whole site goes down, including the login page.
 
 ### Steps:
 1. Upload the `prof-designs-guardian` folder to `wp-content/mu-plugins/`
