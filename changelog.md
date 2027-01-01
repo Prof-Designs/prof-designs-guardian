@@ -12,33 +12,16 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `Removed` for now removed features.
 
 ## 1.2.0 - 04.01.2027
-- `Added` Exclude plugins from auto-updates: `PROFDESIGNS_GUARDIAN_AUTO_UPDATE_EXCLUDE`, filter `prof_guardian_auto_update_excluded_plugins` (#11)
-- `Added` Health check detects a broken front page (5xx except 503, blank, or not loading) and re-checks every 5 minutes before the alert
-- `Changed` Activation email lists only active features
-- `Changed` Fewer database queries per request; `Requires at least: 5.7` header
-- `Fixed` Fatal-error alert crash when `wp_mail()` isn't loaded yet
-- `Fixed` Fatal-error alert could stop WordPress from undoing a plugin auto-update that crashes the site
-- `Fixed` Fatal-error alert often not sent when the site ran out of memory
-- `Fixed` Fatal-error alert floods: errors that differ only by numbers count as one; max 25 emails / 24 h
-- `Fixed` Hourly health check lost if Action Scheduler could not save it
-- `Fixed` Alerts slowing down the site while the mail server is down: one email at a time, 15 s timeout, 15 min pause after a failure
-- `Fixed` Auto-updates overriding `WP_AUTO_UPDATE_CORE` and WordPress's own safety stops
-- `Fixed` Auto-update emails: success emails sent anyway if another plugin changed them; crash if its filter returned nothing
-- `Fixed` `PROFDESIGNS_GUARDIAN_AUTO_UPDATES` set to `0` not turning updates off
-- `Fixed` `E_STRICT` deprecation on PHP 8.4; HTML entities in email subjects/bodies
-- `Fixed` Site going down when the plugin folder is missing or damaged; administrators see a notice instead
-- `Fixed` New installs giving administrators back capabilities the site owner had removed
-- `Fixed` `upload_plugins` / `upload_themes` caps added to administrators by 1.1.x; now removed
-- `Security` Lock mode now binds multisite super admins too (core `file_mod_allowed`)
-- `Security` Lock mode bypass via `wp-activate.php`; replace `prof-designs-guardian-loader.php` in `mu-plugins/` when updating
-- `Security` File editors stay blocked even if `wp-config.php` or another plugin allows them
-- `Security` Function arguments and URL query strings (passwords, reset keys) removed from fatal-error emails
-- `Security` Log forging via control characters
-- `Removed` Health endpoint `/wp-json/prof-guardian/v1/health`; the hourly check and its emails stay
-- `Removed` Hourly checks of PHP version, core files, database and memory, which could not show a problem with the site
-- `Removed` Upload file name checks and PHP block in the uploads folder; existing `.htaccess` / `index.php` files stay
-- `Removed` Lock-mode and Site Health workarounds already covered by WordPress core
-- `Removed` Unused `PROF_GUARDIAN_VERSION` and `PROF_GUARDIAN_PLUGIN_DIR` constants
+- `Added` Exclude plugins from auto-updates: `PROFDESIGNS_GUARDIAN_AUTO_UPDATE_EXCLUDE` (#11)
+- `Added` Health check alerts when the front page is broken or blank
+- `Fixed` Fatal-error alerts: sent more reliably, no floods, no slowdown while the mail server is down
+- `Fixed` Auto-updates ignoring `WP_AUTO_UPDATE_CORE`, WordPress's safety stops and `PROFDESIGNS_GUARDIAN_AUTO_UPDATES` set to `0`
+- `Fixed` Site going down when the plugin folder is missing or damaged
+- `Fixed` Capabilities added to administrators by mistake
+- `Security` Ways around lock mode and the file editor block closed; replace `prof-designs-guardian-loader.php` in `mu-plugins/` when updating
+- `Security` Function arguments and URL parameters (can contain passwords) removed from fatal-error emails
+- `Removed` Health endpoint `/wp-json/prof-guardian/v1/health`
+- `Removed` Upload file name checks and the PHP block in the uploads folder
 
 ## 1.1.1 - 08.07.2026
 - `Fixed` `auto_update_*` hooks registered at priority 999 to override plugin/theme opt-out filters
