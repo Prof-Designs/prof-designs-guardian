@@ -77,7 +77,7 @@ define('PROFDESIGNS_GUARDIAN_AUTO_UPDATE_EXCLUDE', ['woocommerce', 'my-plugin/my
 - **Plugin/Theme modifications** - Blocked by default via `PROFDESIGNS_GUARDIAN_LOCK_MODS`
 - **Editor role** - When Guardian is first set up, it removes plugin and theme rights (install, activate, update, delete) from Editors, in case a role plugin gave them. They stay removed if Guardian is deleted
 - **Automatic updates** - Enabled by default via `PROFDESIGNS_GUARDIAN_AUTO_UPDATES`; runs at filter priority 999 to override any per-plugin/theme opt-outs. Core updates (including major versions) are forced too, **unless** `WP_AUTO_UPDATE_CORE` is defined in `wp-config.php` — then WordPress's own setting is respected. Two WordPress safety stops are never overridden: releases flagged as not safe to auto-update, and a core update that already failed. After a critical core failure, automatic core updates stay paused until one manual core update succeeds.
-- **Excluded plugins** - Plugins listed in `PROFDESIGNS_GUARDIAN_AUTO_UPDATE_EXCLUDE` (or via the `prof_guardian_auto_update_excluded_plugins` filter) are never auto-updated and show "Auto-updates disabled" on the Plugins screen. All other plugins are still forced. Because the default lock also blocks manual updates, update an excluded plugin by temporarily setting `PROFDESIGNS_GUARDIAN_LOCK_MODS` to `false` (see below).
+- **Excluded plugins** - Plugins listed in `PROFDESIGNS_GUARDIAN_AUTO_UPDATE_EXCLUDE` (or via the `prof_guardian_auto_update_excluded_plugins` filter) are never auto-updated. While `PROFDESIGNS_GUARDIAN_LOCK_MODS` is `false`, the Plugins screen shows "Auto-updates disabled" for them. All other plugins are still forced. Because the default lock also blocks manual updates, update an excluded plugin by temporarily setting `PROFDESIGNS_GUARDIAN_LOCK_MODS` to `false` (see below).
 
 **Configuration Scenarios:**
 
@@ -115,6 +115,7 @@ When `PROFDESIGNS_GUARDIAN_LOCK_MODS` is `true` (default), no admin user (includ
 - Install or upload themes
 - Delete plugins or themes
 - Manually update plugins or themes via admin dashboard
+- Manually update WordPress itself
 
 Admins can still deactivate active plugins for recovery/troubleshooting.
 
@@ -143,9 +144,6 @@ If it is already active as a normal plugin, deactivate and delete it first. With
 ### Steps:
 1. Upload the `prof-designs-guardian` folder to `wp-content/mu-plugins/`
 2. Upload the `prof-designs-guardian-loader.php` file to `wp-content/mu-plugins/`
-3. (Optional) Run `composer install --no-dev` for optimized autoloading
-
-**Note**: Composer is optional. The plugin includes a fallback autoloader that works without Composer.
 
 The loader file is included in the plugin package for convenience.
 
@@ -158,6 +156,12 @@ Do not upload the new files over the old ones: while old and new files are mixed
 4. Check that the site works and delete `prof-designs-guardian-old`
 
 If the plugin folder is missing or damaged, the site keeps running without Guardian and administrators see a notice in the dashboard. On PHP 7.4 some missing files can still take the site down.
+
+### Removing Guardian
+1. Delete `prof-designs-guardian-loader.php` and then the `prof-designs-guardian` folder from `wp-content/mu-plugins/`
+2. Delete the `PROFDESIGNS_GUARDIAN_*` lines from `wp-config.php`
+
+The `prof_guardian_*` options and the hourly event `prof_guardian_run_health_check` stay in the database, but do nothing without Guardian. To remove the event, run `wp cron event delete prof_guardian_run_health_check`. On sites with Action Scheduler (for example WooCommerce), also cancel `prof_guardian_run_health_check_action` under Tools → Scheduled Actions. Otherwise it is listed there as failed.
 
 ## Architecture
 
