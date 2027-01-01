@@ -266,7 +266,7 @@
         }
 
         /**
-         * Send test email
+         * Send the activation email. Lists only what is switched on for this site.
          *
          * @return bool
          */
@@ -281,13 +281,22 @@
 
             $site_name = $this->getSiteName();
             $subject   = "[{$site_name}] Guardian Plugin Activated";
-            $message   = "Prof Designs Guardian has been successfully activated on {$site_name}.\n\n";
-            $message   .= "The following features are now active:\n";
-            $message   .= "• Automatic updates for WordPress core, plugins, and themes\n";
-            $message   .= "• Fatal error monitoring\n";
-            $message   .= "• Health check monitoring\n";
-            $message   .= "• Security hardening\n\n";
-            $message   .= "You will receive email notifications for critical errors and failed updates.";
+            $message   = "Prof Designs Guardian is now active on {$site_name} (" . home_url( '/' ) . ").\n\n";
+            $message   .= "Active on this site:\n";
+
+            if ( $this->app->make( AutoUpdateService::class )->isEnabled() ) {
+                // With WP_AUTO_UPDATE_CORE defined, WordPress's own setting decides about core updates.
+                $message .= defined( 'WP_AUTO_UPDATE_CORE' ) ? "• Automatic updates for plugins and themes\n" : "• Automatic updates for WordPress, plugins and themes\n";
+            }
+
+            if ( $this->app->make( SecurityService::class )->isLockModsEnabled() ) {
+                $message .= "• Plugins and themes cannot be installed, updated or deleted by hand\n";
+            }
+
+            $message .= "• Theme and plugin file editors are turned off\n";
+            $message .= "• Email alerts for fatal errors\n";
+            $message .= "• Hourly check that the front page works, with an email alert if it does not\n\n";
+            $message .= "Alerts are sent to this address. WordPress sends emails about failed updates to the site's admin address.";
 
             return $this->send( $to, $subject, $message, 'activation' );
         }

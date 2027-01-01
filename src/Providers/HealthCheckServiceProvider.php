@@ -22,11 +22,6 @@
      */
     class HealthCheckServiceProvider extends ServiceProvider {
         /**
-         * Health check cron hook name.
-         */
-        private const HEALTH_CHECK_CRON_HOOK = 'prof_guardian_run_health_check';
-
-        /**
          * Health check Action Scheduler hook name.
          */
         private const HEALTH_CHECK_AS_HOOK = 'prof_guardian_run_health_check_action';
@@ -65,7 +60,7 @@
             add_action( 'rest_api_init', [ $healthCheck, 'registerEndpoint' ] );
 
             // Register scheduled health check callback.
-            add_action( self::HEALTH_CHECK_CRON_HOOK, [ $healthCheck, 'runScheduledHealthCheck' ] );
+            add_action( HealthCheckService::CRON_HOOK, [ $healthCheck, 'runScheduledHealthCheck' ] );
             add_action( self::HEALTH_CHECK_AS_HOOK, [ $healthCheck, 'runScheduledHealthCheck' ] );
 
             // Ensure a recurring hourly health check is scheduled.
@@ -92,8 +87,8 @@
                                     && function_exists( 'as_schedule_recurring_action' );
 
             if ( ! $has_action_scheduler ) {
-                if ( ! wp_next_scheduled( self::HEALTH_CHECK_CRON_HOOK ) ) {
-                    wp_schedule_event( time() + MINUTE_IN_SECONDS, 'hourly', self::HEALTH_CHECK_CRON_HOOK );
+                if ( ! wp_next_scheduled( HealthCheckService::CRON_HOOK ) ) {
+                    wp_schedule_event( time() + MINUTE_IN_SECONDS, 'hourly', HealthCheckService::CRON_HOOK );
                 }
 
                 return;
@@ -106,8 +101,8 @@
 
             // Prefer Action Scheduler so checks are visible in the Scheduled Actions list.
             // Keep only one backend: clear the WP-Cron schedule while Action Scheduler is active.
-            if ( wp_next_scheduled( self::HEALTH_CHECK_CRON_HOOK ) ) {
-                wp_clear_scheduled_hook( self::HEALTH_CHECK_CRON_HOOK );
+            if ( wp_next_scheduled( HealthCheckService::CRON_HOOK ) ) {
+                wp_clear_scheduled_hook( HealthCheckService::CRON_HOOK );
             }
 
             if ( ! as_next_scheduled_action( self::HEALTH_CHECK_AS_HOOK, [], 'prof-designs-guardian' ) ) {

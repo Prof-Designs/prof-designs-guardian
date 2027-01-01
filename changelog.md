@@ -13,7 +13,9 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## 1.2.0 - 04.01.2027
 - `Added` Per-plugin auto-update exclusions: `PROFDESIGNS_GUARDIAN_AUTO_UPDATE_EXCLUDE`, filter `prof_guardian_auto_update_excluded_plugins` (#11)
-- `Changed` Plugin name spelled "Prof. Designs Guardian"; description now starts with "Lightweight WordPress Maintenance & Monitoring"
+- `Added` Health check detects a broken front page (5xx except 503, or blank) and checks again every 5 minutes before the alert
+- `Changed` Activation email lists only the features that are switched on
+- `Changed` Plugin description now starts with "Lightweight WordPress Maintenance & Monitoring"
 - `Changed` Fewer DB queries per request (health-check scheduling, autoloaded timestamps); `Requires at least: 5.7` header
 - `Fixed` Fatal-error alert crash when `wp_mail()` isn't loaded yet
 - `Fixed` Fatal-error anti-flood bypass via changing numbers; capped at 25 emails / 24 h

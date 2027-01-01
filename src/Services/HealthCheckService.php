@@ -45,9 +45,19 @@
         protected const REST_ROUTE = '/health';
 
         /**
+         * WP-Cron hook that runs the scheduled health check.
+         */
+        public const CRON_HOOK = 'prof_guardian_run_health_check';
+
+        /**
          * Maximum consecutive failures before alert
          */
         protected const MAX_FAILURES = 3;
+
+        /**
+         * Wait before checking again after a failure, in seconds (5 minutes).
+         */
+        protected const RECHECK_DELAY = 300;
 
         /**
          * HealthCheckService constructor
@@ -122,8 +132,7 @@
                 }
             }
 
-            $endpoint = rest_url( self::REST_NAMESPACE . self::REST_ROUTE );
-            $this->recordFailure( $endpoint, $error_message );
+            $this->recordFailure( $error_message );
 
             prof_guardian_log( sprintf( '[Guardian] Health check run: unhealthy (%.2fms) - %s', $duration_ms, $error_message ) );
         }
@@ -141,6 +150,9 @@
                 'timestamp' => time(),
                 'checks'    => [],
             ];
+
+            // Front page, as a visitor sees it
+            $status['checks']['front_page'] = $this->checkFrontPage();
 
             // Database connectivity
             $status['checks']['database'] = $this->checkDatabase( $wpdb );
@@ -163,6 +175,53 @@
             }
 
             return $status;
+        }
+
+        /**
+         * Check that visitors can load the front page.
+         *
+         * Broken means a server error (HTTP 5xx) or an empty page. These pass:
+         *  - 503: sent on purpose by maintenance and coming-soon pages, and by Wordfence when it blocks a visitor;
+         *  - a request that cannot be made at all: some hosts do not let a site call itself.
+         *
+         * @return array
+         */
+        protected function checkFrontPage(): array {
+            // The changing parameter avoids a cached copy, which would hide the problem.
+            $url      = add_query_arg( 'guardian-health', time(), home_url( '/' ) );
+            $response = wp_remote_get( $url, [
+                'timeout'   => 15,
+                // Same as core's own requests to itself; the certificate is not what is checked here.
+                'sslverify' => apply_filters( 'https_local_ssl_verify', false, $url ),
+            ] );
+
+            if ( is_wp_error( $response ) ) {
+                return [
+                    'status'  => 'pass',
+                    'message' => 'Front page could not be requested from the server',
+                ];
+            }
+
+            $code = (int) wp_remote_retrieve_response_code( $response );
+
+            if ( $code >= 500 && $code !== 503 ) {
+                return [
+                    'status'  => 'fail',
+                    'message' => "Front page returned HTTP {$code}",
+                ];
+            }
+
+            if ( $code === 200 && trim( wp_remote_retrieve_body( $response ) ) === '' ) {
+                return [
+                    'status'  => 'fail',
+                    'message' => 'Front page is blank',
+                ];
+            }
+
+            return [
+                'status'  => 'pass',
+                'message' => "Front page returned HTTP {$code}",
+            ];
         }
 
         /**
@@ -323,12 +382,11 @@
         /**
          * Record health check failure
          *
-         * @param string $endpoint Health check endpoint
-         * @param string $error    Error message
+         * @param string $error Error message
          *
          * @return void
          */
-        public function recordFailure( string $endpoint, string $error ): void {
+        public function recordFailure( string $error ): void {
             $failures = (int) get_option( 'prof_guardian_health_failures', 0 );
             $failures ++;
 
@@ -336,26 +394,28 @@
 
             prof_guardian_log( "[Guardian] Health check failure #{$failures}: {$error}" );
 
-            // Send alert after consecutive failures
-            if ( $failures >= self::MAX_FAILURES ) {
-                $alert_sent = $this->sendFailureAlert( $endpoint, $error, $failures );
-                if ( $alert_sent ) {
-                    // Reset counter only after a successful alert send.
-                    delete_option( 'prof_guardian_health_failures' );
-                }
+            // Check again soon instead of in an hour, so a broken site is reported within minutes.
+            if ( $failures < self::MAX_FAILURES ) {
+                wp_schedule_single_event( time() + self::RECHECK_DELAY, self::CRON_HOOK );
+
+                return;
+            }
+
+            if ( $this->sendFailureAlert( $error, $failures ) ) {
+                // Reset counter only after a successful alert send.
+                delete_option( 'prof_guardian_health_failures' );
             }
         }
 
         /**
          * Send failure alert email
          *
-         * @param string $endpoint Health check endpoint
          * @param string $error    Error message
          * @param int    $failures Number of consecutive failures
          *
          * @return bool True when alert email was sent successfully.
          */
-        protected function sendFailureAlert( string $endpoint, string $error, int $failures ): bool {
+        protected function sendFailureAlert( string $error, int $failures ): bool {
             $recipient_email = $this->mailer->getRecipientEmail();
             if ( ! $recipient_email ) {
                 return false;
@@ -365,7 +425,7 @@
             $subject   = "[{$site_name}] Health Check Alert";
 
             $message = "Health check monitoring has detected {$failures} consecutive failures on {$site_name}.\n\n";
-            $message .= "Endpoint: {$endpoint}\n";
+            $message .= "Website: " . home_url( '/' ) . "\n";
             $message .= "Latest Error: {$error}\n";
             $message .= "Time: " . current_time( 'mysql' ) . "\n\n";
             $message .= "Please investigate this issue as soon as possible.";
