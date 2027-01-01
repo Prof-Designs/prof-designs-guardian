@@ -1,10 +1,4 @@
 <?php
-    /**
-     * Abstract Service Provider
-     *
-     * @package ProfDesigns\Guardian\Providers
-     */
-
     declare( strict_types=1 );
 
     namespace ProfDesigns\Guardian\Providers;
@@ -13,9 +7,7 @@
     use ProfDesigns\Guardian\Contracts\ServiceProvider as ServiceProviderContract;
 
     /**
-     * Class ServiceProvider
-     *
-     * Base service provider implementation
+     * Base class for all service providers
      *
      * @package ProfDesigns\Guardian\Providers
      * @since   1.0.0
@@ -50,6 +42,6 @@
          * @return void
          */
         public function boot(): void {
-            // Default empty implementation
+            // Nothing to boot by default.
         }
     }

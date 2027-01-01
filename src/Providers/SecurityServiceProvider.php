@@ -1,10 +1,4 @@
 <?php
-    /**
-     * Security Service Provider
-     *
-     * @package ProfDesigns\Guardian\Providers
-     */
-
     declare( strict_types=1 );
 
     namespace ProfDesigns\Guardian\Providers;
@@ -12,8 +6,6 @@
     use ProfDesigns\Guardian\Services\SecurityService;
 
     /**
-     * Class SecurityServiceProvider
-     *
      * Registers and bootstraps security features
      *
      * @package ProfDesigns\Guardian\Providers
@@ -39,25 +31,21 @@
             $security          = $this->app->make( SecurityService::class );
             $lock_mods_enabled = $security->isLockModsEnabled();
 
-            // Disable file editors
             $security->disableFileEditors();
 
             // Enforce lock mode at capability level globally (admin, REST, AJAX and direct capability checks)
-            // via core's file-modification switch — same mechanism as DISALLOW_FILE_MODS, minus auto-updates.
+            // via core's file-modification switch: same mechanism as DISALLOW_FILE_MODS, without stopping auto-updates.
             if ( $lock_mods_enabled ) {
                 add_filter( 'file_mod_allowed', [ $security, 'filterFileModAllowed' ], 10, 2 );
             }
 
-            // Only run admin-specific hooks in admin context
             if ( is_admin() ) {
                 if ( $lock_mods_enabled ) {
                     add_action( 'admin_init', [ $security, 'blockUpdatePages' ], 1 );
                 }
 
-                // Remove editor menus
                 add_action( 'admin_menu', [ $security, 'removeEditorMenus' ], 999 );
 
-                // Hide locked UI elements
                 if ( $lock_mods_enabled ) {
                     add_action( 'admin_head', [ $security, 'hideLockedUiElements' ] );
                 }

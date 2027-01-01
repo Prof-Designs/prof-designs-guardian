@@ -32,6 +32,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `Removed` Health endpoint `/wp-json/prof-guardian/v1/health`; the hourly check and its emails stay
 - `Removed` Upload file name checks and PHP block in the uploads folder; existing `.htaccess` / `index.php` files stay
 - `Removed` Lock-mode and Site Health workarounds already covered by WordPress core
+- `Removed` Unused `PROF_GUARDIAN_VERSION` and `PROF_GUARDIAN_PLUGIN_DIR` constants
 
 ## 1.1.1 - 08.07.2026
 - `Fixed` `auto_update_*` hooks registered at priority 999 to override plugin/theme opt-out filters

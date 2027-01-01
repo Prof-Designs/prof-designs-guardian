@@ -1,10 +1,4 @@
 <?php
-    /**
-     * Application Container for Prof Designs Guardian
-     *
-     * @package ProfDesigns\Guardian
-     */
-
     declare( strict_types=1 );
 
     namespace ProfDesigns\Guardian;
@@ -12,8 +6,6 @@
     use ProfDesigns\Guardian\Contracts\ServiceProvider;
 
     /**
-     * Class Application
-     *
      * Simplified Laravel-style application container with service provider support
      *
      * @package ProfDesigns\Guardian
@@ -56,19 +48,9 @@
         protected array $bootedProviders = [];
 
         /**
-         * Plugin base path
-         *
-         * @var string
-         */
-        protected string $basePath;
-
-        /**
          * Application constructor
-         *
-         * @param string $basePath Plugin base path
          */
-        protected function __construct( string $basePath ) {
-            $this->basePath   = rtrim( $basePath, '/\\' );
+        protected function __construct() {
             static::$instance = $this;
 
             // Register the container as a singleton
@@ -78,30 +60,14 @@
         /**
          * Get the application instance
          *
-         * @param string|null $basePath Plugin base path (required for first instantiation)
-         *
          * @return Application
          */
-        public static function getInstance( ?string $basePath = null ): Application {
+        public static function getInstance(): Application {
             if ( static::$instance === null ) {
-                if ( $basePath === null ) {
-                    throw new \RuntimeException( 'Application base path required for first instantiation' );
-                }
-                static::$instance = new static( $basePath );
+                static::$instance = new static();
             }
 
             return static::$instance;
-        }
-
-        /**
-         * Get the base path of the plugin
-         *
-         * @param string $path Optional path to append
-         *
-         * @return string
-         */
-        public function basePath( string $path = '' ): string {
-            return $this->basePath . ( $path ? DIRECTORY_SEPARATOR . ltrim( $path, '/\\' ) : '' );
         }
 
         /**
@@ -154,19 +120,15 @@
          * @return mixed
          */
         public function make( string $abstract ) {
-            // Return existing instance if available
             if ( isset( $this->instances[ $abstract ] ) ) {
                 return $this->instances[ $abstract ];
             }
 
-            // Get concrete implementation
             $concrete = $this->bindings[ $abstract ]['concrete'] ?? $abstract;
             $shared   = $this->bindings[ $abstract ]['shared'] ?? false;
 
-            // Build the instance
             $instance = $this->build( $concrete );
 
-            // Store if shared
             if ( $shared ) {
                 $this->instances[ $abstract ] = $instance;
             }
@@ -183,12 +145,10 @@
          * @throws \ReflectionException
          */
         protected function build( $concrete ) {
-            // If it's a closure, execute it
             if ( $concrete instanceof \Closure ) {
                 return $concrete( $this );
             }
 
-            // If it's a string, instantiate the class
             if ( is_string( $concrete ) ) {
                 if ( ! class_exists( $concrete ) ) {
                     throw new \RuntimeException( "Class {$concrete} does not exist" );
@@ -224,15 +184,12 @@
          * @return void
          */
         public function register( $provider ): void {
-            // If it's a string, instantiate it
             if ( is_string( $provider ) ) {
                 $provider = new $provider( $this );
             }
 
-            // Call register method
             $provider->register();
 
-            // Store provider
             $this->serviceProviders[] = $provider;
         }
 

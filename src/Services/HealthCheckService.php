@@ -1,19 +1,9 @@
 <?php
-    /**
-     * Health Check Service
-     *
-     * @package ProfDesigns\Guardian\Services
-     */
-
     declare( strict_types=1 );
 
     namespace ProfDesigns\Guardian\Services;
 
-    use ProfDesigns\Guardian\Application;
-
     /**
-     * Class HealthCheckService
-     *
      * Checks the site on a schedule and sends an email when it is broken
      *
      * @package ProfDesigns\Guardian\Services
@@ -21,18 +11,11 @@
      */
     class HealthCheckService {
         /**
-         * The application instance
-         *
-         * @var Application
-         */
-        protected Application $app;
-
-        /**
          * Mailer service instance
          *
          * @var MailerService
          */
-        protected MailerService $mailer;
+        private MailerService $mailer;
 
         /**
          * Hook of the hourly WP-Cron health check, and of the re-checks after a failure.
@@ -40,7 +23,7 @@
         public const CRON_HOOK = 'prof_guardian_run_health_check';
 
         /**
-         * Maximum consecutive failures before alert
+         * Consecutive failures before an alert is sent
          */
         protected const MAX_FAILURES = 3;
 
@@ -52,16 +35,14 @@
         /**
          * HealthCheckService constructor
          *
-         * @param Application   $app    Application instance
          * @param MailerService $mailer Mailer service instance
          */
-        public function __construct( Application $app, MailerService $mailer ) {
-            $this->app    = $app;
+        public function __construct( MailerService $mailer ) {
             $this->mailer = $mailer;
         }
 
         /**
-         * Run scheduled health check via WP-Cron.
+         * Run the scheduled health check, called by WP-Cron or Action Scheduler
          *
          * @return void
          */
@@ -92,7 +73,7 @@
         }
 
         /**
-         * Get current health status
+         * Run all checks and get the overall status
          *
          * @return array
          */
@@ -100,27 +81,16 @@
             global $wpdb;
 
             $status = [
-                'status'    => 'healthy',
-                'timestamp' => time(),
-                'checks'    => [],
+                'status' => 'healthy',
+                'checks' => [],
             ];
 
-            // Front page, as a visitor sees it
-            $status['checks']['front_page'] = $this->checkFrontPage();
-
-            // Database connectivity
-            $status['checks']['database'] = $this->checkDatabase( $wpdb );
-
-            // WordPress core files
-            $status['checks']['core_files'] = $this->checkCoreFiles();
-
-            // Memory usage
-            $status['checks']['memory'] = $this->checkMemory();
-
-            // PHP version
+            $status['checks']['front_page']  = $this->checkFrontPage();
+            $status['checks']['database']    = $this->checkDatabase( $wpdb );
+            $status['checks']['core_files']  = $this->checkCoreFiles();
+            $status['checks']['memory']      = $this->checkMemory();
             $status['checks']['php_version'] = $this->checkPhpVersion();
 
-            // Determine overall status
             foreach ( $status['checks'] as $check ) {
                 if ( $check['status'] !== 'pass' ) {
                     $status['status'] = 'unhealthy';
@@ -135,10 +105,10 @@
          * Check that visitors can load the front page.
          *
          * Broken means a server error (HTTP 5xx) or an empty page. These pass:
-         *  - 503: sent on purpose by maintenance and coming-soon pages, and by Wordfence when it blocks a visitor;
-         *  - an empty answer with another code (202, 401, 403, 429...): a password, firewall or rate limit
-         *    may stop the site's own request while visitors see the page;
-         *  - a request that cannot be made at all: some hosts do not let a site call itself.
+         * - 503: sent on purpose by maintenance and coming-soon pages, and by Wordfence when it blocks a visitor;
+         * - an empty answer with another code (202, 401, 403, 429...): a password, firewall or rate limit
+         *   may stop the site's own request while visitors see the page;
+         * - a request that cannot be made at all: some hosts do not let a site call itself.
          *
          * @return array
          */
@@ -181,7 +151,7 @@
         }
 
         /**
-         * Check database connectivity
+         * Check that the database answers
          *
          * @param \wpdb $wpdb WordPress database object
          *
@@ -206,7 +176,7 @@
         }
 
         /**
-         * Check WordPress core files integrity
+         * Check that the main WordPress files exist
          *
          * @return array
          */
@@ -250,7 +220,7 @@
         }
 
         /**
-         * Check memory usage
+         * Check that this request uses less than 90% of the PHP memory limit
          *
          * @return array
          */
@@ -262,22 +232,16 @@
 
             if ( $memory_limit_bytes === null || $memory_limit_bytes <= 0 ) {
                 return [
-                    'status'       => 'pass',
-                    'message'      => 'Memory limit not enforced',
-                    'memory_limit' => $memory_limit !== '' ? $memory_limit : 'unknown',
-                    'memory_usage' => size_format( $memory_usage_bytes ),
+                    'status'  => 'pass',
+                    'message' => 'Memory limit not enforced',
                 ];
             }
 
-            $usage_ratio = $memory_usage_bytes / $memory_limit_bytes;
-            $is_high     = $usage_ratio >= 0.90;
+            $is_high = $memory_usage_bytes / $memory_limit_bytes >= 0.90;
 
             return [
-                'status'         => $is_high ? 'fail' : 'pass',
-                'message'        => $is_high ? 'Memory usage is high' : 'Memory usage normal',
-                'memory_limit'   => $memory_limit,
-                'memory_usage'   => size_format( $memory_usage_bytes ),
-                'memory_percent' => round( $usage_ratio * 100, 2 ),
+                'status'  => $is_high ? 'fail' : 'pass',
+                'message' => $is_high ? 'Memory usage is high' : 'Memory usage normal',
             ];
         }
 
@@ -320,7 +284,7 @@
         }
 
         /**
-         * Check PHP version
+         * Check that the PHP version is supported
          *
          * @return array
          */
@@ -329,14 +293,13 @@
             $min_version = '7.4';
 
             return [
-                'status'      => version_compare( $php_version, $min_version, '>=' ) ? 'pass' : 'fail',
-                'message'     => "PHP version: {$php_version}",
-                'php_version' => $php_version,
+                'status'  => version_compare( $php_version, $min_version, '>=' ) ? 'pass' : 'fail',
+                'message' => "PHP version: {$php_version}",
             ];
         }
 
         /**
-         * Record health check failure
+         * Count a failed check, then check again soon or send the alert
          *
          * @param string $error Error message
          *
@@ -371,12 +334,12 @@
         }
 
         /**
-         * Send failure alert email
+         * Send the alert email
          *
          * @param string $error    Error message
          * @param int    $failures Number of consecutive failures
          *
-         * @return bool True when alert email was sent successfully.
+         * @return bool True if the email was sent
          */
         protected function sendFailureAlert( string $error, int $failures ): bool {
             $recipient_email = $this->mailer->getRecipientEmail();

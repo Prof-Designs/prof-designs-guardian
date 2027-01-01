@@ -1,10 +1,4 @@
 <?php
-    /**
-     * Mailer Service
-     *
-     * @package ProfDesigns\Guardian\Services
-     */
-
     declare( strict_types=1 );
 
     namespace ProfDesigns\Guardian\Services;
@@ -13,8 +7,6 @@
     use ProfDesigns\Guardian\Application;
 
     /**
-     * Class MailerService
-     *
      * Handles email notifications with rate limiting
      *
      * @package ProfDesigns\Guardian\Services
@@ -29,27 +21,27 @@
         private Application $app;
 
         /**
-         * Throttle window in seconds (24 hours)
+         * Time before the same email may be sent again, in seconds (24 hours)
          */
         private const THROTTLE_WINDOW = 86400;
 
         /**
-         * Prefix for fatal-error throttle types.
+         * Prefix of the email types for fatal errors
          */
         private const FATAL_ERROR_THROTTLE_PREFIX = 'fatal_error_';
 
         /**
-         * Option key storing fatal-error throttle timestamps keyed by hash.
+         * Option with the times fatal-error emails were sent, by error hash
          */
         private const FATAL_ERROR_THROTTLE_OPTION = 'prof_guardian_email_last_fatal_errors';
 
         /**
-         * Maximum distinct fatal-error emails per throttle window (global anti-flood cap).
+         * Maximum number of different fatal-error emails per throttle window
          */
         private const FATAL_ERROR_MAX_PER_WINDOW = 25;
 
         /**
-         * Option key storing the timestamp until which no other request may send an email.
+         * Option with the time until which no other request may send an email
          */
         private const BLOCKED_UNTIL_OPTION = 'prof_guardian_email_blocked_until';
 
@@ -83,7 +75,7 @@
         }
 
         /**
-         * Resolve notification recipient email.
+         * Get the address that alerts are sent to
          *
          * - If PROFDESIGNS_GUARDIAN_EMAIL is a valid non-empty string, use it.
          * - Otherwise fall back to admin_email.
@@ -108,7 +100,7 @@
         }
 
         /**
-         * Site name as plain text for email subjects and bodies.
+         * Get the site name as plain text, for email subjects and bodies
          *
          * get_bloginfo( 'name' ) is HTML-escaped (e.g. "&amp;"); emails are plain text,
          * so decode it the same way WordPress core does for its own notifications.
@@ -120,7 +112,7 @@
         }
 
         /**
-         * Send email with throttling
+         * Send an email, unless it is throttled or sending is paused
          *
          * During an outage every request can fail and want to send an alert, so only one
          * request at a time may talk to the mail server, and a failed send pauses all emails.
@@ -139,7 +131,6 @@
                 return false;
             }
 
-            // Check throttle
             if ( $this->isThrottled( $type ) ) {
                 prof_guardian_log( "[Guardian] Email throttled: {$type}" );
 
@@ -176,8 +167,6 @@
             } else {
                 // Always log mail failures (even when WP_DEBUG is off) since alerts won't reach admins.
                 error_log( "[Guardian] CRITICAL: Failed to send email: {$safe_subject} (to: {$safe_to})" );
-
-                prof_guardian_log( "[Guardian] Failed to send email: {$safe_subject} (to: {$safe_to})" );
             }
 
             return $result;
@@ -223,8 +212,10 @@
         }
 
         /**
-         * Call wp_mail() with a short SMTP timeout, so a dead mail server cannot hold a PHP
-         * worker for minutes. Other emails sent in the same request keep their own timeout.
+         * Call wp_mail() with a short SMTP timeout
+         *
+         * Without it, a dead mail server could hold a PHP worker for minutes. Other emails sent
+         * in the same request keep their own timeout.
          *
          * @param string $to      Recipient email address
          * @param string $subject Email subject
@@ -266,7 +257,7 @@
         }
 
         /**
-         * Send the activation email. Lists only what is switched on for this site.
+         * Send the activation email, listing only what is switched on for this site
          *
          * @return bool
          */
@@ -302,7 +293,7 @@
         }
 
         /**
-         * Check if email type is throttled
+         * Check if an email type is throttled
          *
          * @param string $type Email type
          *
@@ -330,7 +321,7 @@
         }
 
         /**
-         * Get the option key that stores the throttle for an email type
+         * Get the option that stores the throttle of an email type
          *
          * @param string $type Email type
          *
@@ -347,7 +338,7 @@
         }
 
         /**
-         * Update throttle timestamp
+         * Save when an email type was last sent
          *
          * @param string $type Email type
          *

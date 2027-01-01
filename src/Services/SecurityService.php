@@ -1,22 +1,12 @@
 <?php
-    /**
-     * Security Service
-     *
-     * @package ProfDesigns\Guardian\Services
-     */
-
     declare( strict_types=1 );
 
     namespace ProfDesigns\Guardian\Services;
 
-    use ProfDesigns\Guardian\Application;
-
     /**
-     * Class SecurityService
+     * Disables the file editors and, in lock mode, manual plugin and theme changes
      *
-     * Provides security hardening by disabling file editors while still allowing
-     * automatic updates. This is a safer alternative to DISALLOW_FILE_MODS which
-     * blocks both editing AND updates.
+     * Unlike with DISALLOW_FILE_MODS, automatic updates keep working
      *
      * @package ProfDesigns\Guardian\Services
      * @since   1.0.0
@@ -40,23 +30,7 @@
         ];
 
         /**
-         * The application instance
-         *
-         * @var Application
-         */
-        protected Application $app;
-
-        /**
-         * SecurityService constructor
-         *
-         * @param Application $app Application instance
-         */
-        public function __construct( Application $app ) {
-            $this->app = $app;
-        }
-
-        /**
-         * Disable WordPress file editors
+         * Disable the WordPress file editors
          *
          * @return void
          */
@@ -67,7 +41,7 @@
         }
 
         /**
-         * Remove admin menu items for file editors
+         * Remove the menu items of the file editors and, in lock mode, of the install and update pages
          *
          * @return void
          */
@@ -83,7 +57,7 @@
         }
 
         /**
-         * Remove plugin installation/management capabilities from editor role
+         * Remove plugin and theme capabilities from the Editor role
          *
          * @return void
          */
@@ -102,7 +76,7 @@
         }
 
         /**
-         * Block access to update pages when modifications are locked
+         * Block the install, update and editor pages while lock mode is active
          *
          * @return void
          */
@@ -152,11 +126,11 @@
          *
          * Hooked to `file_mod_allowed`. Core's map_meta_cap() asks
          * wp_is_file_mod_allowed( 'capability_update_core' ) for every capability in
-         * LOCK_BLOCKED_CAPS and adds `do_not_allow` when it is false — exactly how
+         * LOCK_BLOCKED_CAPS and adds `do_not_allow` when it is false, exactly how
          * DISALLOW_FILE_MODS works. Unlike a `user_has_cap` filter this:
-         *  - also binds multisite super admins (they honour `do_not_allow`);
-         *  - leaves Site Health intact (`view_site_health_checks`, `update_https`);
-         *  - leaves automatic updates intact (they use the `automatic_updater` context).
+         * - also binds multisite super admins (they honour `do_not_allow`);
+         * - leaves Site Health intact (`view_site_health_checks`, `update_https`);
+         * - leaves automatic updates intact (they use the `automatic_updater` context).
          *
          * The `install_plugins` context is used by the Connectors screen (WP 7.0+)
          * to hide plugin installation UI.
@@ -176,7 +150,7 @@
         }
 
         /**
-         * Check if modifications lock is enabled
+         * Check if lock mode is enabled
          *
          * @return bool
          */

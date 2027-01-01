@@ -3,15 +3,16 @@
      * Helper functions for Prof Designs Guardian
      *
      * @package ProfDesigns\Guardian
+     * @since   1.0.0
      */
 
     declare( strict_types=1 );
 
     if ( ! function_exists( 'prof_guardian_log' ) ) {
         /**
-         * Safe error logging that won't cause output
+         * Write a line to WordPress's debug log, if both WP_DEBUG and WP_DEBUG_LOG are on
          *
-         * @param string $message Log message
+         * @param string $message Log message.
          *
          * @return void
          */

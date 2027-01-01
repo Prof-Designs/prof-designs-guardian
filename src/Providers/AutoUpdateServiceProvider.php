@@ -1,10 +1,4 @@
 <?php
-    /**
-     * Auto Updates Service Provider
-     *
-     * @package ProfDesigns\Guardian\Providers
-     */
-
     declare( strict_types=1 );
 
     namespace ProfDesigns\Guardian\Providers;
@@ -12,8 +6,6 @@
     use ProfDesigns\Guardian\Services\AutoUpdateService;
 
     /**
-     * Class AutoUpdateServiceProvider
-     *
      * Registers and bootstraps automatic update features
      *
      * @package ProfDesigns\Guardian\Providers
@@ -49,7 +41,7 @@
             add_filter( 'auto_update_theme', [ $autoUpdate, 'enableThemeUpdates' ], 999, 2 );
             add_filter( 'auto_update_core', [ $autoUpdate, 'enableCoreUpdates' ], 999, 2 );
 
-            // Log outcomes after the full auto-update run completes.
+            // Log failed updates after the full run
             add_action( 'automatic_updates_complete', [ $autoUpdate, 'logAutoUpdateResults' ] );
 
             // Filter update notification emails

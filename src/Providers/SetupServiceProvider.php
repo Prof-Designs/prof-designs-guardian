@@ -1,10 +1,4 @@
 <?php
-    /**
-     * Setup Service Provider
-     *
-     * @package ProfDesigns\Guardian\Providers
-     */
-
     declare( strict_types=1 );
 
     namespace ProfDesigns\Guardian\Providers;
@@ -12,9 +6,7 @@
     use ProfDesigns\Guardian\Services\SecurityService;
 
     /**
-     * Class SetupServiceProvider
-     *
-     * Handles one-time setup tasks and initialization
+     * Runs the setup of new installs and the repairs after an update
      *
      * @package ProfDesigns\Guardian\Providers
      * @since   1.0.0
@@ -40,10 +32,9 @@
                 return;
             }
 
-            // Run setup on init
             add_action( 'init', [ $this, 'runSetup' ], 5 );
 
-            // Restore and clean up capabilities on admin_init if needed
+            // Needed once after an update from an older version
             if ( is_admin() && ! get_option( 'prof_guardian_caps_restored_v4' ) ) {
                 add_action( 'admin_init', [ $this, 'restoreCapabilities' ], 3 );
             }
@@ -60,7 +51,6 @@
                 return;
             }
 
-            // Check if setup has already been done
             if ( get_option( 'prof_guardian_setup_done' ) ) {
                 return;
             }
@@ -85,7 +75,7 @@
             // Mark setup as complete. Autoloaded: read on every admin request.
             update_option( 'prof_guardian_setup_done', true, true );
 
-            // Schedule test email
+            // Schedule the activation email
             wp_schedule_single_event( time() + 60, 'guardian_send_test_email' );
             prof_guardian_log( '[Guardian] Scheduled test email to send in 60 seconds' );
 
@@ -93,12 +83,14 @@
         }
 
         /**
-         * Restore capabilities for Site Health compatibility and remove the ones 1.1.x added by mistake
+         * Repair the administrator role after an update from an older version
+         *
+         * Gives back capabilities that older versions could leave missing and removes the ones
+         * that 1.1.x added by mistake
          *
          * @return void
          */
         public function restoreCapabilities(): void {
-            // Check if restoration has already been done
             if ( get_option( 'prof_guardian_caps_restored_v4' ) ) {
                 return;
             }

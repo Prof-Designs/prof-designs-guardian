@@ -1,10 +1,4 @@
 <?php
-    /**
-     * Health Check Service Provider
-     *
-     * @package ProfDesigns\Guardian\Providers
-     */
-
     declare( strict_types=1 );
 
     namespace ProfDesigns\Guardian\Providers;
@@ -13,8 +7,6 @@
     use ProfDesigns\Guardian\Services\MailerService;
 
     /**
-     * Class HealthCheckServiceProvider
-     *
      * Registers and bootstraps health check features
      *
      * @package ProfDesigns\Guardian\Providers
@@ -22,17 +14,17 @@
      */
     class HealthCheckServiceProvider extends ServiceProvider {
         /**
-         * Health check Action Scheduler hook name.
+         * Hook of the hourly health check in Action Scheduler
          */
         private const HEALTH_CHECK_AS_HOOK = 'prof_guardian_run_health_check_action';
 
         /**
-         * Option key for last scheduler reconciliation timestamp.
+         * Option with the time the schedule was last checked
          */
         private const SCHEDULE_RECONCILED_AT_OPTION = 'prof_guardian_health_schedule_reconciled_at';
 
         /**
-         * Minimum interval between scheduler reconciliation runs (seconds).
+         * Minimum time between schedule checks, in seconds (15 minutes)
          */
         private const SCHEDULE_RECONCILE_INTERVAL = 900;
 
@@ -43,7 +35,7 @@
          */
         public function register(): void {
             $this->app->singleton( HealthCheckService::class, function ( $app ) {
-                return new HealthCheckService( $app, $app->make( MailerService::class ) );
+                return new HealthCheckService( $app->make( MailerService::class ) );
             } );
         }
 
@@ -56,7 +48,7 @@
             /** @var HealthCheckService $healthCheck */
             $healthCheck = $this->app->make( HealthCheckService::class );
 
-            // Register scheduled health check callback.
+            // Same check for both schedulers
             add_action( HealthCheckService::CRON_HOOK, [ $healthCheck, 'runScheduledHealthCheck' ] );
             add_action( self::HEALTH_CHECK_AS_HOOK, [ $healthCheck, 'runScheduledHealthCheck' ] );
 
@@ -68,7 +60,7 @@
          * Ensure the recurring health check event exists.
          *
          * Runs on every request, so it must stay query-free on the common path:
-         * - WP-Cron: wp_next_scheduled() reads the autoloaded `cron` option — no throttle needed.
+         * - WP-Cron: wp_next_scheduled() reads the autoloaded `cron` option, no throttle needed.
          * - Action Scheduler: as_next_scheduled_action() queries AS tables, so it is
          *   throttled with an autoloaded timestamp option.
          *

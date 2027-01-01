@@ -1,10 +1,4 @@
 <?php
-    /**
-     * Error Handler Service Provider
-     *
-     * @package ProfDesigns\Guardian\Providers
-     */
-
     declare( strict_types=1 );
 
     namespace ProfDesigns\Guardian\Providers;
@@ -13,8 +7,6 @@
     use ProfDesigns\Guardian\Services\MailerService;
 
     /**
-     * Class ErrorHandlerServiceProvider
-     *
      * Registers and bootstraps error handling features
      *
      * @package ProfDesigns\Guardian\Providers
@@ -28,7 +20,7 @@
          */
         public function register(): void {
             $this->app->singleton( ErrorHandlerService::class, function ( $app ) {
-                return new ErrorHandlerService( $app, $app->make( MailerService::class ) );
+                return new ErrorHandlerService( $app->make( MailerService::class ) );
             } );
         }
 

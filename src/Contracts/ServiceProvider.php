@@ -1,16 +1,10 @@
 <?php
-    /**
-     * Service Provider Contract
-     *
-     * @package ProfDesigns\Guardian\Contracts
-     */
-
     declare( strict_types=1 );
 
     namespace ProfDesigns\Guardian\Contracts;
 
     /**
-     * Interface ServiceProvider
+     * Contract for all service providers.
      *
      * @package ProfDesigns\Guardian\Contracts
      * @since   1.0.0

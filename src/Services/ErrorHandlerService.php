@@ -1,20 +1,10 @@
 <?php
-    /**
-     * Error Handler Service
-     *
-     * @package ProfDesigns\Guardian\Services
-     */
-
     declare( strict_types=1 );
 
     namespace ProfDesigns\Guardian\Services;
 
-    use ProfDesigns\Guardian\Application;
-
     /**
-     * Class ErrorHandlerService
-     *
-     * Monitors and handles PHP fatal errors with email notifications
+     * Sends an email when a request ends with a fatal PHP error
      *
      * @package ProfDesigns\Guardian\Services
      * @since   1.0.0
@@ -22,7 +12,8 @@
     class ErrorHandlerService {
         /**
          * Error types that trigger a notification, with their display names.
-         * (E_STRICT is intentionally absent: the constant is deprecated as of PHP 8.4.)
+         *
+         * E_STRICT is left out on purpose: the constant is deprecated as of PHP 8.4.
          */
         protected const FATAL_ERROR_TYPES = [
             E_ERROR         => 'Fatal Error',
@@ -31,13 +22,6 @@
             E_COMPILE_ERROR => 'Compile Error',
             E_USER_ERROR    => 'User Error',
         ];
-
-        /**
-         * The application instance
-         *
-         * @var Application
-         */
-        private Application $app;
 
         /**
          * Mailer service instance
@@ -49,16 +33,14 @@
         /**
          * ErrorHandlerService constructor
          *
-         * @param Application   $app    Application instance
          * @param MailerService $mailer Mailer service instance
          */
-        public function __construct( Application $app, MailerService $mailer ) {
-            $this->app    = $app;
+        public function __construct( MailerService $mailer ) {
             $this->mailer = $mailer;
         }
 
         /**
-         * Handle fatal errors
+         * Email an alert if the request ended with a fatal error
          *
          * @return void
          */
@@ -102,7 +84,7 @@
         }
 
         /**
-         * Send error notification email
+         * Send the alert email
          *
          * @param array $error Error information
          *
@@ -168,7 +150,7 @@
         }
 
         /**
-         * Get human-readable error type name
+         * Get the display name of an error type
          *
          * @param int $type Error type constant
          *

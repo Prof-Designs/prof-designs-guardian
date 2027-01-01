@@ -1,49 +1,24 @@
 <?php
-    /**
-     * Auto Updates Service
-     *
-     * @package ProfDesigns\Guardian\Services
-     */
-
     declare( strict_types=1 );
 
     namespace ProfDesigns\Guardian\Services;
 
-    use ProfDesigns\Guardian\Application;
-
     /**
-     * Class AutoUpdateService
-     *
      * Enables automatic updates for WordPress core, plugins, and themes.
-     * Can be disabled via PROFDESIGNS_GUARDIAN_AUTO_UPDATES constant.
+     * Can be disabled with the PROFDESIGNS_GUARDIAN_AUTO_UPDATES constant.
      *
      * @package ProfDesigns\Guardian\Services
      * @since   1.0.0
      */
     class AutoUpdateService {
         /**
-         * The application instance
+         * Email that must not be sent
          *
-         * @var Application
-         */
-        protected Application $app;
-
-        /**
-         * Identifies the pending auto-update suppression email.
-         * Set by filterPluginThemeUpdateEmail(), consumed and cleared by suppressNextMail().
+         * Set by filterPluginThemeUpdateEmail(), cleared by suppressNextMail().
          *
          * @var array{to: string|array, subject: string}|null
          */
         private ?array $pendingSuppress = null;
-
-        /**
-         * AutoUpdateService constructor
-         *
-         * @param Application $app Application instance
-         */
-        public function __construct( Application $app ) {
-            $this->app = $app;
-        }
 
         /**
          * Check if auto-updates are enabled
@@ -60,7 +35,7 @@
          *
          * Runs at priority 999 to ensure it fires after any plugin that opts out via
          * its own `auto_update_plugin` filter (e.g. Wordfence at priority 10 or 99).
-         * Returns true — Guardian's purpose is to keep everything updated — except for
+         * Returns true, because Guardian's purpose is to keep everything updated, except for
          * plugins explicitly excluded via getExcludedPlugins() and releases flagged as not
          * safe to auto-update, which always get false.
          *
@@ -74,7 +49,7 @@
         }
 
         /**
-         * Whether the update offer itself says it must not be installed automatically.
+         * Check if the update offer itself says it must not be installed automatically.
          *
          * Core turns `disable_autoupdate` into $update = false *before* the auto_update_*
          * filters run, so a priority-999 `true` would silently override it.
@@ -88,7 +63,7 @@
         }
 
         /**
-         * Whether an earlier failure forbids this automatic core update.
+         * Check if an earlier failure forbids this automatic core update.
          *
          * Same rules as Core_Upgrader::should_update_to_version(): never after a critical
          * failure (files may be half-copied), no `.1.next.minor` offer while still on the version
@@ -127,11 +102,11 @@
         }
 
         /**
-         * Plugins excluded from automatic updates.
+         * Get the plugins excluded from automatic updates.
          *
          * Sources, merged:
-         *  - PROFDESIGNS_GUARDIAN_AUTO_UPDATE_EXCLUDE constant (array, or comma-separated string)
-         *  - `prof_guardian_auto_update_excluded_plugins` filter
+         * - PROFDESIGNS_GUARDIAN_AUTO_UPDATE_EXCLUDE constant (array, or comma-separated string)
+         * - `prof_guardian_auto_update_excluded_plugins` filter
          *
          * Each entry is a plugin basename ("woocommerce/woocommerce.php", "hello.php")
          * or a plugin folder name ("woocommerce").
@@ -172,7 +147,7 @@
         }
 
         /**
-         * Whether a plugin update item is excluded from automatic updates.
+         * Check if a plugin update item is excluded from automatic updates.
          *
          * Matches primarily on $item->plugin (the basename, plus its folder), which core
          * sets both during the update run and on the Plugins screen. $item->slug is also
@@ -253,9 +228,9 @@
          * Hooked to `automatic_updates_complete`. Silent on a clean run;
          * writes one `[Guardian][AutoUpdate] FAILED` line per failed item.
          * Each result object contains:
-         *   $result->name   — human-readable package name
-         *   $result->item   — update data (new_version, slug, …)
-         *   $result->result — true on success, WP_Error or false on failure
+         * - $result->name: human-readable package name
+         * - $result->item: update data (new_version, slug and others)
+         * - $result->result: true on success, WP_Error or false on failure
          *
          * @param array $results Keyed by type ('plugin','theme','core','translation').
          *
@@ -374,11 +349,11 @@
 
             if ( $atts_to !== $pending_to
                  || (string) ( $atts['subject'] ?? '' ) !== (string) $this->pendingSuppress['subject'] ) {
-                // Not our email — leave filter registered so the next wp_mail() is checked.
+                // Not our email: leave the filter registered so the next wp_mail() is checked.
                 return $return;
             }
 
-            // Matched — suppress and clean up.
+            // Matched: suppress it and clean up.
             remove_filter( 'pre_wp_mail', [ $this, 'suppressNextMail' ], 1 );
             $this->pendingSuppress = null;
 
