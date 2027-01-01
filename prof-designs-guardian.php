@@ -2,7 +2,7 @@
     /**
      * Plugin Name: Prof Designs Guardian
      * Plugin URI: https://profdesigns.com/
-     * Description: A plugin that provides automatic updates, error handling, and health checks for your website.
+     * Description: Lightweight WordPress Maintenance & Monitoring. Provides automatic updates, error handling, and health checks for your website.
      * Version: 1.2.0-RC.1
      *
      * Author: Prof Designs
@@ -23,9 +23,6 @@
     use ProfDesigns\Guardian\Application;
     use ProfDesigns\Guardian\Providers\SetupServiceProvider;
     use ProfDesigns\Guardian\Providers\SecurityServiceProvider;
-    use ProfDesigns\Guardian\Providers\RestApiServiceProvider;
-    use ProfDesigns\Guardian\Providers\PrivacyServiceProvider;
-    use ProfDesigns\Guardian\Providers\ApplicationPasswordsServiceProvider;
     use ProfDesigns\Guardian\Providers\XmlRpcServiceProvider;
     use ProfDesigns\Guardian\Providers\AutoUpdateServiceProvider;
     use ProfDesigns\Guardian\Providers\ErrorHandlerServiceProvider;
@@ -79,9 +76,6 @@
         $providers = [
             MailerServiceProvider::class,        // Mailer (no dependencies)
             SecurityServiceProvider::class,      // Security (no dependencies)
-            RestApiServiceProvider::class,       // REST API lockdown (no dependencies)
-            PrivacyServiceProvider::class,       // Privacy / user enumeration (no dependencies)
-            ApplicationPasswordsServiceProvider::class, // Application Passwords (no dependencies)
             XmlRpcServiceProvider::class,        // XML-RPC (no dependencies)
             AutoUpdateServiceProvider::class,    // Auto-updates (no dependencies)
             ErrorHandlerServiceProvider::class,  // Error handler (depends on Mailer)

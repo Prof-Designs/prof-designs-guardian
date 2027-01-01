@@ -46,14 +46,9 @@
         public const ACTIVE_CONTENT_EXTENSIONS = [ 'svg', 'svgz', 'html', 'htm', 'xhtml', 'js', 'mjs' ];
 
         /**
-         * Files up to this size are scanned in full for embedded code.
+         * Largest SVG that is checked for scripts; bigger ones are rejected.
          */
-        public const CONTENT_SCAN_FULL_LIMIT = 5242880; // 5 MB
-
-        /**
-         * Larger files: bytes scanned at the start and at the end.
-         */
-        public const CONTENT_SCAN_EDGE_BYTES = 262144; // 256 KB
+        public const SVG_SIZE_LIMIT = 5242880; // 5 MB
 
         /**
          * The application instance
@@ -388,52 +383,7 @@
                 return $file;
             }
 
-            /**
-             * Filters whether Guardian scans an upload's content for embedded code.
-             *
-             * @param bool  $scan Whether to scan. Default true; false for a plugin or theme ZIP
-             *                    uploaded on the installer screen, see isInstallerPackage().
-             * @param array $file Upload file data (name, tmp_name, ...).
-             */
-            if ( $tmp_name !== ''
-                 && apply_filters( 'prof_guardian_scan_upload_content', ! $this->isInstallerPackage( $last_ext, $tmp_name ), $file ) ) {
-                $marker = $this->findEmbeddedCode( $tmp_name );
-                if ( $marker !== null ) {
-                    $file['error'] = sprintf( __( 'File upload blocked: "%s" contains embedded code.', 'prof-designs-guardian' ), $filename );
-                    prof_guardian_log( "[Guardian] Blocked suspicious upload (embedded code \"{$marker}\"): {$filename}" );
-
-                    return $file;
-                }
-            }
-
             return $file;
-        }
-
-        /**
-         * Whether the file is a plugin or theme ZIP uploaded on the installer screen
-         * (Plugins/Themes → Add New → Upload).
-         *
-         * These packages contain PHP by design, and ZIP tools store small files uncompressed,
-         * so the embedded-code scan would reject many of them. The capabilities are the ones
-         * core requires on that screen; while lock mode is active nobody has them.
-         *
-         * @param string $ext      Lowercase last extension.
-         * @param string $tmp_name Path to the uploaded file.
-         *
-         * @return bool
-         */
-        private function isInstallerPackage( string $ext, string $tmp_name ): bool {
-            if ( $ext !== 'zip' || $tmp_name === '' ) {
-                return false;
-            }
-
-            foreach ( [ 'pluginzip' => 'upload_plugins', 'themezip' => 'upload_themes' ] as $field => $capability ) {
-                if ( ( $_FILES[ $field ]['tmp_name'] ?? '' ) === $tmp_name && current_user_can( $capability ) ) {
-                    return true;
-                }
-            }
-
-            return false;
         }
 
         /**
@@ -466,9 +416,9 @@
 
             // Too large to check in full: rejected, because a script could follow the checked part.
             $svg = $tmp_name !== ''
-                   && @filesize( $tmp_name ) <= self::CONTENT_SCAN_FULL_LIMIT ? @file_get_contents( $tmp_name ) : false;
+                   && @filesize( $tmp_name ) <= self::SVG_SIZE_LIMIT ? @file_get_contents( $tmp_name ) : false;
             if ( $svg !== false && $ext === 'svgz' && function_exists( 'gzdecode' ) ) {
-                $svg = @gzdecode( $svg, self::CONTENT_SCAN_FULL_LIMIT );
+                $svg = @gzdecode( $svg, self::SVG_SIZE_LIMIT );
             }
 
             // Control characters are invalid in XML 1.0; here they mean another encoding (UTF-16,
@@ -485,68 +435,6 @@
             if ( preg_match( $active, $svg ) !== 0
                  || preg_match( $urls, str_replace( [ "\t", "\n", "\r", ' ' ], '', $svg ) ) !== 0 ) {
                 return __( 'File upload blocked: "%s" contains scripts.', 'prof-designs-guardian' );
-            }
-
-            return null;
-        }
-
-        /**
-         * Look for PHP or web-shell code inside an uploaded file.
-         *
-         * Catches polyglots such as a valid GIF/JPEG with PHP appended, which pass core's
-         * image validation. Files up to CONTENT_SCAN_FULL_LIMIT are scanned in full; larger
-         * ones only at the start and end (CONTENT_SCAN_EDGE_BYTES each).
-         *
-         * Every file: `<?php`, `__halt_compiler`.
-         * Text files only (no NUL byte in the first 8 KB): `<?=` and eval/assert of decoded payloads —
-         * too short or too common to check in binary data without false positives.
-         *
-         * @param string $path Path to the file.
-         *
-         * @return string|null The marker found, or null when clean or unreadable.
-         */
-        private function findEmbeddedCode( string $path ): ?string {
-            $size = @filesize( $path );
-            if ( ! $size ) {
-                return null;
-            }
-
-            if ( $size <= self::CONTENT_SCAN_FULL_LIMIT ) {
-                $data = @file_get_contents( $path );
-            } else {
-                $data   = false;
-                $handle = @fopen( $path, 'rb' );
-                if ( $handle ) {
-                    $head = (string) fread( $handle, self::CONTENT_SCAN_EDGE_BYTES );
-                    fseek( $handle, - self::CONTENT_SCAN_EDGE_BYTES, SEEK_END );
-                    $tail = (string) fread( $handle, self::CONTENT_SCAN_EDGE_BYTES );
-                    fclose( $handle );
-                    // Separator so a marker cannot be formed across the gap.
-                    $data = $head . "\n" . $tail;
-                }
-            }
-
-            if ( ! is_string( $data ) || $data === '' ) {
-                return null;
-            }
-
-            $lower = strtolower( $data );
-
-            foreach ( [ '<?php', '__halt_compiler' ] as $marker ) {
-                if ( strpos( $lower, $marker ) !== false ) {
-                    return $marker;
-                }
-            }
-
-            $is_text = strpos( substr( $data, 0, 8192 ), "\0" ) === false;
-            if ( $is_text ) {
-                if ( strpos( $lower, '<?=' ) !== false ) {
-                    return '<?=';
-                }
-
-                if ( preg_match( '/\b(?:eval|assert)\s*\(\s*(?:base64_decode|gzinflate|gzuncompress|gzdecode|str_rot13)\s*\(/', $lower, $match ) ) {
-                    return $match[0];
-                }
             }
 
             return null;

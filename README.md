@@ -1,6 +1,6 @@
 # Prof. Designs Guardian
 
-Lightweight WordPress monitoring and maintenance plugin.
+Lightweight WordPress Maintenance & Monitoring. Keeps WordPress updated, watches for errors and blocks risky changes.
 
 ## Features
 - Automatic WordPress core updates
@@ -13,9 +13,6 @@ Lightweight WordPress monitoring and maintenance plugin.
 - Anti-flood protection
 - File editor protection (blocks theme/plugin editors)
 - Plugin/theme installation lockdown (optional)
-- REST API lockdown (authenticated users only by default; optional allowlist)
-- User enumeration and author privacy protection (author archives off by default)
-- Application Passwords disabled by default (optionally allowed for named users, e.g. an MCP account)
 - XML-RPC disabled by default (can be enabled per site)
 - Upload security hardening
 - Malicious file upload prevention
@@ -41,20 +38,13 @@ Minimum setup for most sites. Paste into `wp-config.php`, above the `/* That's a
 // define('PROFDESIGNS_GUARDIAN_AUTO_UPDATES', false);
 // define('PROFDESIGNS_GUARDIAN_LOCK_MODS', false);
 define('PROFDESIGNS_GUARDIAN_EMAIL', 'alerts@example.com'); // CHANGE: where alerts are sent
-define('PROFDESIGNS_GUARDIAN_REST_ALLOW', [
-   'contact-form-7/v1', // Contact Form 7 submissions
-   // 'wc/store',       // WooCommerce cart/checkout blocks
-   // 'oembed/1.0',     // Embeds of this site's posts on other sites
-]);
 
 // Uncomment only if the site needs it:
 // define('PROFDESIGNS_GUARDIAN_AUTO_UPDATE_EXCLUDE', ['woocommerce']);
-// define('PROFDESIGNS_GUARDIAN_APP_PASSWORDS', ['mcp-bot']);
 // define('PROFDESIGNS_GUARDIAN_XMLRPC', 'restricted');
-// define('PROFDESIGNS_GUARDIAN_AUTHOR_ARCHIVES', true);
 ```
 
-Everything else is on by default. After setup, submit the site's forms while logged out: if one fails, look for a `wp-json` request returning `403` in the browser's network tab and add its route to `PROFDESIGNS_GUARDIAN_REST_ALLOW`.
+Everything else is on by default.
 
 ## Optional wp-config.php Settings
 
@@ -83,26 +73,6 @@ define('PROFDESIGNS_GUARDIAN_AUTO_UPDATES', false);
 // Default: none excluded
 define('PROFDESIGNS_GUARDIAN_AUTO_UPDATE_EXCLUDE', ['woocommerce', 'my-plugin/my-plugin.php']);
 
-// REST API lockdown mode: 'private', 'restricted' or 'open'
-// Default: 'private' (every REST request needs a logged-in user; visitors get 403)
-define('PROFDESIGNS_GUARDIAN_REST_MODE', 'restricted');
-
-// REST routes that stay public (namespace or route prefix, array or comma-separated string)
-// Default: none
-define('PROFDESIGNS_GUARDIAN_REST_ALLOW', ['contact-form-7/v1', 'wc/store']);
-
-// Keep author archives (/author/{slug}/)
-// Default: false (author archives return 404)
-define('PROFDESIGNS_GUARDIAN_AUTHOR_ARCHIVES', true);
-
-// Turn off all privacy / user-enumeration protection
-// Default: true
-define('PROFDESIGNS_GUARDIAN_PRIVACY', false);
-
-// Application Passwords: false (disabled), true (WordPress default) or a list of allowed users (IDs or logins)
-// Default: false (disabled for everyone)
-define('PROFDESIGNS_GUARDIAN_APP_PASSWORDS', ['mcp-bot', 5]);
-
 // XML-RPC (xmlrpc.php): false (disabled), 'restricted' (enabled without pingbacks) or true (WordPress default)
 // Default: false (disabled, 403)
 define('PROFDESIGNS_GUARDIAN_XMLRPC', 'restricted');
@@ -111,70 +81,6 @@ define('PROFDESIGNS_GUARDIAN_XMLRPC', 'restricted');
 // Default: true (SVG files with no scripts in them are allowed; SVG itself must be enabled by a plugin)
 define('PROFDESIGNS_GUARDIAN_ALLOW_SVG', false);
 ```
-
-### REST API Lockdown
-
-By default the REST API is locked: every request without a logged-in user gets `403`, including the API index (`/wp-json/`) and oEmbed.
-
-| Mode | Visitors (not logged in) | Logged-in users |
-|------|--------------------------|-----------------|
-| `private` (default) | `403` on every route except allowlisted ones | All routes; `/wp/v2/users*` only for users who can `edit_posts` or `list_users` (own profile `/wp/v2/users/me` for any user) |
-| `restricted` | `403` on `/wp/v2/users*` only | Same as `private` |
-| `open` | No change | No change |
-
-- Blocked requests get `403` with the error code `prof_guardian_rest_forbidden`.
-- Cookie + nonce (block editor) and Application Password requests are checked as the logged-in user, so the editor, API clients and MCP integrations keep working.
-- **Front-end features that call the REST API for visitors stop working until allowlisted**: Contact Form 7 submissions (`contact-form-7/v1`), WooCommerce cart/checkout blocks (`wc/store`), public forms of custom plugins, embeds of your posts on other sites (`oembed/1.0`), headless front ends. Look in the browser's network tab for `wp-json` requests returning `403`.
-- Allowlisted prefixes match whole path segments: `wc/store` allows `/wc/store/v1/cart` but not `/wc/storefront`. An allowlisted prefix also opens user routes when it covers them (for example `wp/v2`), so keep entries narrow.
-- `private` mode also removes the REST discovery `<link>` tag and `Link:` header from the front end.
-- On multisite, a network account must be a member of the current site (or a super admin) to count as logged in.
-- Only real REST requests are filtered (including `/batch/v1` sub-requests and `_embed`). Server-side `rest_do_request()` calls made while rendering a normal page are not affected.
-
-Filters for finer control:
-
-```php
-// Add public routes
-add_filter('prof_guardian_rest_allowed_routes', function (array $routes) {
-   $routes[] = 'my-plugin/v1/public';
-   return $routes;
-});
-
-// Decide per request (e.g. allow only GET on a route)
-add_filter('prof_guardian_rest_allow_request', function (bool $allowed, WP_REST_Request $request, string $mode) {
-   if ($request->get_method() === 'GET' && strpos($request->get_route(), '/my-plugin/v1/feed') === 0) {
-      return true;
-   }
-   return $allowed;
-}, 10, 3);
-```
-
-### Privacy and User Enumeration
-
-Stops visitors from collecting usernames and author details:
-
-| Leak | Protection |
-|------|------------|
-| Author archives `/author/{slug}/` (slug is usually the login name) | `404` by default; author links point to the home page; users removed from the core XML sitemap |
-| `?author=N` redirect to `/author/{slug}/` | `404` (also when archives are enabled, with pretty permalinks; users with `list_users` unaffected) |
-| oEmbed `author_name` / `author_url` | Removed |
-| Comment CSS class `comment-author-{nicename}` | Removed |
-
-- With author archives disabled, SEO plugins with their own author sitemap (Rank Math, Yoast) should have it turned off, or it will list the home page for every author.
-- Login, lost-password and registration messages are left to the login security plugin (Wordfence: *Don't let WordPress reveal valid users in login errors*).
-
-### Application Passwords
-
-Application Passwords let external tools log in to the REST API and XML-RPC with Basic auth. They are **disabled by default**.
-
-| `PROFDESIGNS_GUARDIAN_APP_PASSWORDS` | Effect |
-|---|---|
-| not defined / `false` (default) | Disabled for everyone: Basic-auth logins fail, the profile section, REST endpoints and `authorize-application.php` are unavailable |
-| `true` | WordPress default behaviour |
-| `['mcp-bot', 5]` or `'mcp-bot,5'` | Only these users (logins or IDs) can create and use them |
-
-- For MCP or other integrations, create a dedicated user with the lowest role that does the job and allow only that user.
-- Existing passwords stay saved and work again when re-enabled. Remove them from **Users → Profile** if they are no longer needed.
-- Add users from code with the `prof_guardian_app_passwords_allowed_users` filter (only when the constant is a list).
 
 ### XML-RPC
 
@@ -188,7 +94,6 @@ XML-RPC (`xmlrpc.php`) is the older remote API, a common target for password gue
 
 - Enable it only on sites that need it, typically Jetpack or older publishing apps. Prefer `'restricted'` over `true`.
 - To see whether something still uses it, turn on `WP_DEBUG_LOG`: every blocked request is logged with its user agent.
-- Clients that log in with an Application Password also need `PROFDESIGNS_GUARDIAN_APP_PASSWORDS`.
 - XML-RPC login protection is left to the login security plugin (Wordfence).
 
 ### Upload Checks
@@ -198,15 +103,6 @@ Every upload path is checked: Media Library and form uploads, REST media uploads
 - **Name:** executable extensions (`.php`, `.phtml`, `.phar`, `.sh`, `.exe`…), double extensions (`shell.php.jpg`; website addresses like `www.example.com.jpg` are allowed), `.user.ini`, `.htaccess`, known web-shell names.
 - **Type:** WordPress's own check that the content matches the extension, also on XML-RPC uploads where core skips it.
 - **Scripts in the browser:** HTML and JavaScript are blocked unless the user has `unfiltered_upload` (stops e.g. an editor uploading a file that attacks an admin). SVG files up to 5 MB are allowed when no scripts are found in them (pair with an SVG sanitizer plugin); set `PROFDESIGNS_GUARDIAN_ALLOW_SVG` to `false` to block all SVG.
-- **Embedded code:** files are scanned for `<?php` and `__halt_compiler` (all files) and `<?=` / `eval(base64_decode(…` (text files). This catches images with PHP hidden inside, which pass WordPress's image check. Files up to 5 MB are scanned in full, larger ones at the start and end. Plugin and theme ZIPs uploaded on the installer screens (possible only while `PROFDESIGNS_GUARDIAN_LOCK_MODS` is `false`) are not scanned, because they contain PHP by design.
-
-Skip the content scan for specific files (e.g. ZIP archives of code samples):
-
-```php
-add_filter('prof_guardian_scan_upload_content', function (bool $scan, array $file) {
-   return substr(strtolower($file['name']), -4) === '.zip' ? false : $scan;
-}, 10, 2);
-```
 
 **Security Protection Levels:**
 - **File editing** - Always blocked (theme/plugin editors disabled)
