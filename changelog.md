@@ -27,6 +27,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `Fixed` `upload_plugins` / `upload_themes` caps added to administrators by 1.1.x; now removed
 - `Security` Lock mode now binds multisite super admins too (core `file_mod_allowed`)
 - `Security` Lock mode bypass via `wp-activate.php`; replace `prof-designs-guardian-loader.php` in `mu-plugins/` when updating
+- `Security` File editors stay blocked even if `wp-config.php` or another plugin allows them
 - `Security` Function arguments and URL query strings (passwords, reset keys) removed from fatal-error emails
 - `Security` Log forging via control characters
 - `Removed` Health endpoint `/wp-json/prof-guardian/v1/health`; the hourly check and its emails stay
