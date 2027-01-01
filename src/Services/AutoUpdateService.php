@@ -12,15 +12,6 @@
      */
     class AutoUpdateService {
         /**
-         * Email that must not be sent
-         *
-         * Set by filterPluginThemeUpdateEmail(), cleared by suppressNextMail().
-         *
-         * @var array{to: string|array, subject: string}|null
-         */
-        private ?array $pendingSuppress = null;
-
-        /**
          * Check if auto-updates are enabled
          *
          * @return bool
@@ -262,14 +253,14 @@
          *
          * Preserve emails for failures and critical updates, suppress success emails
          *
-         * @param bool   $send        Whether to send the email
+         * @param mixed  $send        Whether to send the email. Untyped: another plugin's filter can return null
          * @param string $type        The type of email being sent
          * @param object $core_update The update offer that was attempted
          * @param mixed  $result      The update result
          *
          * @return bool
          */
-        public function filterCoreUpdateEmail( bool $send, string $type, object $core_update, $result ): bool {
+        public function filterCoreUpdateEmail( $send, string $type, object $core_update, $result ): bool {
             // Always send failure and critical update emails
             if ( $type === 'fail' || $type === 'critical' ) {
                 return true;
@@ -285,78 +276,22 @@
         }
 
         /**
-         * Filter plugin/theme auto-update emails from the shared core filter.
+         * Filter plugin/theme auto-update emails
          *
-         * WordPress fires `auto_plugin_theme_update_email` with the email array as the
-         * first argument (since WP 5.5). $type is 'success', 'fail', or 'mixed'.
-         * Suppress success-only emails; preserve notifications when any update fails.
+         * Preserve emails for failures, suppress success emails
          *
-         * Note: $email is untyped because an earlier filter callback may have returned
-         * false to disable the email; passing that through a strict array hint would
-         * throw a TypeError.
-         *
-         * @param mixed  $email              Email data passed to wp_mail() {to, subject, body, headers}, or false.
-         * @param string $type               Update outcome: 'success', 'fail', or 'mixed'.
-         * @param array  $successful_updates Successful update result items.
-         * @param array  $failed_updates     Failed update result items.
+         * @param mixed $send    Whether to send the email
+         * @param mixed $results Results of all plugin updates, or of all theme updates
          *
          * @return mixed
          */
-        public function filterPluginThemeUpdateEmail( $email, string $type, array $successful_updates, array $failed_updates ) {
-            // Only suppress when we have an actual email array and the run was success-only.
-            // Uses pre_wp_mail to short-circuit wp_mail() before PHPMailer runs,
-            // avoiding spurious wp_mail_failed triggers.
-            if ( $type === 'success' && is_array( $email ) && isset( $email['to'], $email['subject'] ) ) {
-                $this->pendingSuppress = [
-                    'to'      => $email['to'],
-                    'subject' => $email['subject'],
-                ];
-                add_filter( 'pre_wp_mail', [ $this, 'suppressNextMail' ], 1, 2 );
+        public function filterPluginThemeUpdateEmail( $send, $results = [] ) {
+            foreach ( (array) $results as $result ) {
+                if ( $result->result !== true ) {
+                    return $send;
+                }
             }
 
-            return $email;
-        }
-
-        /**
-         * Short-circuit the next wp_mail() call and immediately self-remove.
-         *
-         * Registered at priority 1 by filterPluginThemeUpdateEmail() when a
-         * success-only auto-update email should be suppressed. The call is matched
-         * against the to/subject captured when the filter was registered; if the
-         * email does not match, the filter stays registered and passes $return
-         * through unchanged so the next wp_mail() call is checked.
-         *
-         * Returns $return ?? true on a match: preserves any existing non-null
-         * $return set by a prior pre_wp_mail callback rather than overriding it.
-         *
-         * @param mixed $return Current pre-emption value (null = not yet intercepted).
-         * @param array $atts   wp_mail() arguments {to, subject, message, headers, attachments}.
-         *
-         * @return mixed True when we suppress; original $return otherwise.
-         */
-        public function suppressNextMail( $return, array $atts ) {
-            if ( $this->pendingSuppress === null ) {
-                remove_filter( 'pre_wp_mail', [ $this, 'suppressNextMail' ], 1 );
-
-                return $return;
-            }
-
-            // Only suppress if this is the exact email we targeted.
-            // Normalize 'to' via wp_parse_list() on both sides: wp_mail() accepts a
-            // string or array and may reformat the value between filter and send.
-            $pending_to = array_map( 'trim', wp_parse_list( $this->pendingSuppress['to'] ) );
-            $atts_to    = array_map( 'trim', wp_parse_list( $atts['to'] ?? '' ) );
-
-            if ( $atts_to !== $pending_to
-                 || (string) ( $atts['subject'] ?? '' ) !== (string) $this->pendingSuppress['subject'] ) {
-                // Not our email: leave the filter registered so the next wp_mail() is checked.
-                return $return;
-            }
-
-            // Matched: suppress it and clean up.
-            remove_filter( 'pre_wp_mail', [ $this, 'suppressNextMail' ], 1 );
-            $this->pendingSuppress = null;
-
-            return $return ?? true;
+            return false;
         }
     }

@@ -59,13 +59,6 @@
                 return;
             }
 
-            // Ensure wp_roles() is available
-            if ( ! function_exists( 'wp_roles' ) ) {
-                prof_guardian_log( '[Guardian] WARNING: wp_roles() not available yet, deferring setup' );
-
-                return;
-            }
-
             prof_guardian_log( '[Guardian] === INITIAL SETUP STARTING ===' );
 
             /** @var SecurityService $security */

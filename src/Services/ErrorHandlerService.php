@@ -66,11 +66,6 @@
                 return;
             }
 
-            // Skip recovery mode errors (already handled by WordPress)
-            if ( isset( $error['message'] ) && strpos( $error['message'], 'recovery mode' ) !== false ) {
-                return;
-            }
-
             // Never let the shutdown handler itself fatal: that would hide the original error.
             try {
                 $this->makeRoomAfterMemoryError();

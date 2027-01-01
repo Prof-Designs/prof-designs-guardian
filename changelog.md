@@ -22,6 +22,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `Fixed` Fatal-error alert floods: errors that differ only by numbers count as one; max 25 emails / 24 h
 - `Fixed` Alerts slowing down the site while the mail server is down: one email at a time, 15 s timeout, 15 min pause after a failure
 - `Fixed` Auto-updates overriding `WP_AUTO_UPDATE_CORE` and WordPress's own safety stops
+- `Fixed` Auto-update emails: success emails sent anyway if another plugin changed them; crash if its filter returned nothing
 - `Fixed` `PROFDESIGNS_GUARDIAN_AUTO_UPDATES` set to `0` not turning updates off
 - `Fixed` `E_STRICT` deprecation on PHP 8.4; HTML entities in email subjects/bodies
 - `Fixed` Site going down when the plugin folder is missing or damaged; administrators see a notice instead

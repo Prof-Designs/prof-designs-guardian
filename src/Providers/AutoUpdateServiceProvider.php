@@ -50,6 +50,7 @@
 
             // Filter update notification emails
             add_filter( 'auto_core_update_send_email', [ $autoUpdate, 'filterCoreUpdateEmail' ], 10, 4 );
-            add_filter( 'auto_plugin_theme_update_email', [ $autoUpdate, 'filterPluginThemeUpdateEmail' ], 10, 4 );
+            add_filter( 'auto_plugin_update_send_email', [ $autoUpdate, 'filterPluginThemeUpdateEmail' ], 10, 2 );
+            add_filter( 'auto_theme_update_send_email', [ $autoUpdate, 'filterPluginThemeUpdateEmail' ], 10, 2 );
         }
     }
