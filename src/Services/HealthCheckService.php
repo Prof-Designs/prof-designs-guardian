@@ -136,6 +136,8 @@
          *
          * Broken means a server error (HTTP 5xx) or an empty page. These pass:
          *  - 503: sent on purpose by maintenance and coming-soon pages, and by Wordfence when it blocks a visitor;
+         *  - an empty answer with another code (202, 401, 403, 429...): a password, firewall or rate limit
+         *    may stop the site's own request while visitors see the page;
          *  - a request that cannot be made at all: some hosts do not let a site call itself.
          *
          * @return array
@@ -165,7 +167,7 @@
                 ];
             }
 
-            if ( $code === 200 && trim( wp_remote_retrieve_body( $response ) ) === '' ) {
+            if ( in_array( $code, [ 200, 204 ], true ) && trim( wp_remote_retrieve_body( $response ) ) === '' ) {
                 return [
                     'status'  => 'fail',
                     'message' => 'Front page is blank',
