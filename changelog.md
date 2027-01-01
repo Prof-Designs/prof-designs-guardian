@@ -11,7 +11,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `Deprecated` for soon-to-be removed features.
 - `Removed` for now removed features.
 
-## 1.2.0 - 04.01.2027
+## 1.2.0 - 02.01.2027
 - `Added` Exclude plugins from auto-updates: `PROFDESIGNS_GUARDIAN_AUTO_UPDATE_EXCLUDE` (#11)
 - `Added` Health check alerts when the front page is broken or blank
 - `Fixed` Fatal-error alerts: sent more reliably, no floods, no slowdown while the mail server is down

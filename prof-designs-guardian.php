@@ -3,7 +3,7 @@
      * Plugin Name: Prof Designs Guardian
      * Plugin URI: https://profdesigns.com/
      * Description: Lightweight WordPress Maintenance & Monitoring. Provides automatic updates, error handling, and health checks for your website.
-     * Version: 1.2.0-RC.2
+     * Version: 1.2.0
      *
      * Author: Prof Designs
      * Author URI: https://profdesigns.com
