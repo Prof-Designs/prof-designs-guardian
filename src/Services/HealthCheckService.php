@@ -53,61 +53,23 @@
          */
         public function runScheduledHealthCheck(): void {
             $started_at  = microtime( true );
-            $status      = $this->getHealthStatus();
+            $check       = $this->checkFrontPage();
             $duration_ms = round( ( microtime( true ) - $started_at ) * 1000, 2 );
 
-            if ( $status['status'] === 'healthy' ) {
+            if ( $check['status'] === 'pass' ) {
                 delete_option( 'prof_guardian_health_failures' );
 
                 return;
             }
 
             // No clear answer: not a failure, but no proof that the site works either. Keep the count.
-            if ( $status['status'] === 'unknown' ) {
+            if ( $check['status'] === 'unknown' ) {
                 return;
             }
 
-            $error_message = 'Health check reported unhealthy status';
-            foreach ( $status['checks'] as $name => $check ) {
-                if ( isset( $check['status'] ) && $check['status'] === 'fail' ) {
-                    $check_message = isset( $check['message'] )
-                                     && is_string( $check['message'] ) ? $check['message'] : 'Unknown check failure';
-                    $error_message = sprintf( '%s: %s', (string) $name, $check_message );
-                    break;
-                }
-            }
+            $this->recordFailure( $check['message'] );
 
-            $this->recordFailure( $error_message );
-
-            prof_guardian_log( sprintf( '[Guardian] Health check run: unhealthy (%.2fms) - %s', $duration_ms, $error_message ) );
-        }
-
-        /**
-         * Run all checks and get the overall status
-         *
-         * @return array
-         */
-        private function getHealthStatus(): array {
-            $status = [
-                'status' => 'healthy',
-                'checks' => [],
-            ];
-
-            $status['checks']['front_page'] = $this->checkFrontPage();
-            $status['checks']['memory']     = $this->checkMemory();
-
-            foreach ( $status['checks'] as $check ) {
-                if ( $check['status'] === 'fail' ) {
-                    $status['status'] = 'unhealthy';
-                    break;
-                }
-
-                if ( $check['status'] === 'unknown' ) {
-                    $status['status'] = 'unknown';
-                }
-            }
-
-            return $status;
+            prof_guardian_log( sprintf( '[Guardian] Health check run: unhealthy (%.2fms) - %s', $duration_ms, $check['message'] ) );
         }
 
         /**
@@ -121,7 +83,7 @@
          * - an empty answer with another code (202, 401, 403, 429...) passes: a password, firewall or rate
          *   limit may stop the site's own request while visitors see the page.
          *
-         * @return array
+         * @return array{status: string, message: string} Status is pass, fail or unknown
          */
         private function checkFrontPage(): array {
             // The changing parameter avoids a cached copy, which would hide the problem.
@@ -168,70 +130,6 @@
                 'status'  => 'pass',
                 'message' => "Front page returned HTTP {$code}",
             ];
-        }
-
-        /**
-         * Check that this request uses less than 90% of the PHP memory limit
-         *
-         * @return array
-         */
-        private function checkMemory(): array {
-            $memory_limit_raw   = ini_get( 'memory_limit' );
-            $memory_limit       = is_string( $memory_limit_raw ) ? trim( $memory_limit_raw ) : '';
-            $memory_usage_bytes = memory_get_usage( true );
-            $memory_limit_bytes = $this->parseMemoryLimitToBytes( $memory_limit );
-
-            if ( $memory_limit_bytes === null || $memory_limit_bytes <= 0 ) {
-                return [
-                    'status'  => 'pass',
-                    'message' => 'Memory limit not enforced',
-                ];
-            }
-
-            $is_high = $memory_usage_bytes / $memory_limit_bytes >= 0.90;
-
-            return [
-                'status'  => $is_high ? 'fail' : 'pass',
-                'message' => $is_high ? 'Memory usage is high' : 'Memory usage normal',
-            ];
-        }
-
-        /**
-         * Parse an ini memory-limit string into bytes.
-         *
-         * @param string $memory_limit Ini memory limit value.
-         *
-         * @return int|null Null for unparseable values; -1 for unlimited.
-         */
-        private function parseMemoryLimitToBytes( string $memory_limit ): ?int {
-            if ( $memory_limit === '' ) {
-                return null;
-            }
-
-            if ( $memory_limit === '-1' ) {
-                return - 1;
-            }
-
-            if ( ! preg_match( '/^([0-9]+)([KMG]?)$/i', $memory_limit, $matches ) ) {
-                return null;
-            }
-
-            $value = (int) $matches[1];
-            $unit  = strtoupper( $matches[2] );
-
-            if ( $unit === 'G' ) {
-                return $value * 1024 * 1024 * 1024;
-            }
-
-            if ( $unit === 'M' ) {
-                return $value * 1024 * 1024;
-            }
-
-            if ( $unit === 'K' ) {
-                return $value * 1024;
-            }
-
-            return $value;
         }
 
         /**

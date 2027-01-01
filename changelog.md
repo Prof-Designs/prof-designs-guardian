@@ -20,6 +20,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `Fixed` Fatal-error alert could stop WordPress from undoing a plugin auto-update that crashes the site
 - `Fixed` Fatal-error alert often not sent when the site ran out of memory
 - `Fixed` Fatal-error alert floods: errors that differ only by numbers count as one; max 25 emails / 24 h
+- `Fixed` Hourly health check lost if Action Scheduler could not save it
 - `Fixed` Alerts slowing down the site while the mail server is down: one email at a time, 15 s timeout, 15 min pause after a failure
 - `Fixed` Auto-updates overriding `WP_AUTO_UPDATE_CORE` and WordPress's own safety stops
 - `Fixed` Auto-update emails: success emails sent anyway if another plugin changed them; crash if its filter returned nothing
@@ -34,7 +35,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `Security` Function arguments and URL query strings (passwords, reset keys) removed from fatal-error emails
 - `Security` Log forging via control characters
 - `Removed` Health endpoint `/wp-json/prof-guardian/v1/health`; the hourly check and its emails stay
-- `Removed` Hourly checks of PHP version, core files and database, which could not fail while WordPress runs
+- `Removed` Hourly checks of PHP version, core files, database and memory, which could not show a problem with the site
 - `Removed` Upload file name checks and PHP block in the uploads folder; existing `.htaccess` / `index.php` files stay
 - `Removed` Lock-mode and Site Health workarounds already covered by WordPress core
 - `Removed` Unused `PROF_GUARDIAN_VERSION` and `PROF_GUARDIAN_PLUGIN_DIR` constants

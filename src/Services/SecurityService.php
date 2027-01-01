@@ -59,6 +59,9 @@
         /**
          * Remove plugin and theme capabilities from the Editor role
          *
+         * On purpose: before Guardian takes over a site, a role plugin may have given them to editors,
+         * who don't need them.
+         *
          * @return void
          */
         public function removeEditorCapabilities(): void {

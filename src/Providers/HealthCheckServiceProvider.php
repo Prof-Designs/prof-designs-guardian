@@ -92,17 +92,19 @@
                 return;
             }
 
-            // Prefer Action Scheduler so checks are visible in the Scheduled Actions list.
-            // Keep only one backend: remove the hourly WP-Cron event while Action Scheduler is active.
-            // Single events stay: they are re-checks that Action Scheduler could not take, see recordFailure().
-            $cron_event = wp_get_scheduled_event( HealthCheckService::CRON_HOOK );
-            if ( $cron_event && $cron_event->schedule ) {
-                wp_unschedule_event( $cron_event->timestamp, HealthCheckService::CRON_HOOK );
-            }
+            // Prefer Action Scheduler so checks are visible in the Scheduled Actions list. It returns 0 when the
+            // action could not be saved: then WP-Cron keeps doing the hourly check.
+            $scheduled = as_next_scheduled_action( self::HEALTH_CHECK_AS_HOOK, [], 'prof-designs-guardian' )
+                         || as_schedule_recurring_action( time()
+                                                          + MINUTE_IN_SECONDS, HOUR_IN_SECONDS, self::HEALTH_CHECK_AS_HOOK, [], 'prof-designs-guardian' );
 
-            if ( ! as_next_scheduled_action( self::HEALTH_CHECK_AS_HOOK, [], 'prof-designs-guardian' ) ) {
-                as_schedule_recurring_action( time()
-                                              + MINUTE_IN_SECONDS, HOUR_IN_SECONDS, self::HEALTH_CHECK_AS_HOOK, [], 'prof-designs-guardian' );
+            // Keep only one hourly check. Single events stay: they are re-checks that Action Scheduler could
+            // not take, see recordFailure().
+            $cron_event = wp_get_scheduled_event( HealthCheckService::CRON_HOOK );
+            if ( $scheduled && $cron_event && $cron_event->schedule ) {
+                wp_unschedule_event( $cron_event->timestamp, HealthCheckService::CRON_HOOK );
+            } elseif ( ! $scheduled && ! $cron_event ) {
+                wp_schedule_event( time() + MINUTE_IN_SECONDS, 'hourly', HealthCheckService::CRON_HOOK );
             }
 
             update_option( self::SCHEDULE_RECONCILED_AT_OPTION, time(), true );
