@@ -8,7 +8,6 @@ Lightweight WordPress Maintenance & Monitoring. Keeps WordPress updated, watches
 - Automatic theme updates
 - Fatal PHP error monitoring
 - Hourly health check that alerts when the front page is broken or blank
-- Health endpoint with monitor-friendly HTTP status (200/503)
 - Smart email notifications
 - Anti-flood protection
 - File editor protection (blocks theme/plugin editors)
@@ -154,8 +153,6 @@ Guardian uses a modern Laravel/Sage-inspired architecture with:
 - **PSR-4 Autoloading**: Modern namespace-based class loading
 - **Application Container**: Centralized service management
 - **Single Responsibility**: Each service handles one specific concern
-- **Health Endpoint**: `/wp-json/prof-guardian/v1/health` (authenticated administrators only)
-   Returns HTTP `200` when healthy, HTTP `503` when unhealthy.
 
 ### For Developers
 

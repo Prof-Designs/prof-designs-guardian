@@ -27,6 +27,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `Security` Guardian also loads on `wp-activate.php`, which skipped all protection; replace `prof-designs-guardian-loader.php` in `mu-plugins/` when updating
 - `Security` Lock mode via core `file_mod_allowed` (like `DISALLOW_FILE_MODS`); now binds multisite super admins too
 - `Security` Control characters stripped from log messages (log forging)
+- `Removed` Health endpoint `/wp-json/prof-guardian/v1/health`; the hourly health check and its emails stay
 - `Removed` Upload file name checks
 - `Removed` PHP block in the uploads folder (`.htaccess`, `index.php`); files written by earlier versions stay in place
 - `Removed` Old capability-lock and Site Health workaround methods, per-theme action-link hooks, dead Action Scheduler fallback

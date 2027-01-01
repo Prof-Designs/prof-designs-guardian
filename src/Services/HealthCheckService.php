@@ -14,7 +14,7 @@
     /**
      * Class HealthCheckService
      *
-     * Monitors site health via REST API endpoint
+     * Checks the site on a schedule and sends an email when it is broken
      *
      * @package ProfDesigns\Guardian\Services
      * @since   1.0.0
@@ -33,16 +33,6 @@
          * @var MailerService
          */
         protected MailerService $mailer;
-
-        /**
-         * REST API namespace
-         */
-        protected const REST_NAMESPACE = 'prof-guardian/v1';
-
-        /**
-         * REST API route
-         */
-        protected const REST_ROUTE = '/health';
 
         /**
          * WP-Cron hook that runs the scheduled health check.
@@ -68,42 +58,6 @@
         public function __construct( Application $app, MailerService $mailer ) {
             $this->app    = $app;
             $this->mailer = $mailer;
-        }
-
-        /**
-         * Register REST API endpoint
-         *
-         * @return void
-         */
-        public function registerEndpoint(): void {
-            register_rest_route( self::REST_NAMESPACE, self::REST_ROUTE, [
-                'methods'             => 'GET',
-                'callback'            => [ $this, 'handleHealthCheck' ],
-                'permission_callback' => function ( \WP_REST_Request $_request ): bool {
-                    // Health endpoint is intentionally private in v1.
-                    return current_user_can( 'manage_options' );
-                },
-            ] );
-        }
-
-        /**
-         * Handle health check request
-         *
-         * @param \WP_REST_Request $request REST API request
-         *
-         * @return \WP_REST_Response
-         */
-        public function handleHealthCheck( \WP_REST_Request $request ): \WP_REST_Response {
-            $status = $this->getHealthStatus();
-
-            // Reset failure counter on successful check
-            if ( $status['status'] === 'healthy' ) {
-                delete_option( 'prof_guardian_health_failures' );
-            }
-
-            $http_status = ( $status['status'] === 'healthy' ) ? 200 : 503;
-
-            return new \WP_REST_Response( $status, $http_status );
         }
 
         /**

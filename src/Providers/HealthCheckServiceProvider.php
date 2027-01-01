@@ -56,9 +56,6 @@
             /** @var HealthCheckService $healthCheck */
             $healthCheck = $this->app->make( HealthCheckService::class );
 
-            // Register REST API endpoint
-            add_action( 'rest_api_init', [ $healthCheck, 'registerEndpoint' ] );
-
             // Register scheduled health check callback.
             add_action( HealthCheckService::CRON_HOOK, [ $healthCheck, 'runScheduledHealthCheck' ] );
             add_action( self::HEALTH_CHECK_AS_HOOK, [ $healthCheck, 'runScheduledHealthCheck' ] );
