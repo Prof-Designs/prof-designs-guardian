@@ -11,7 +11,28 @@
 
     // Do not skip this while WP_INSTALLING is set: core's public wp-activate.php sets it and
     // still serves REST requests. Install-time database writes are skipped by the providers.
-    require_once WPMU_PLUGIN_DIR . '/' . $plugin_file;
+    //
+    // A missing folder or a half-finished upload must not take the whole site down.
+    try {
+        if ( ! is_readable( WPMU_PLUGIN_DIR . '/' . $plugin_file ) ) {
+            throw new RuntimeException( $plugin_file . ' is missing' );
+        }
+
+        require_once WPMU_PLUGIN_DIR . '/' . $plugin_file;
+    } catch ( Throwable $e ) {
+        $guardian_error = $e->getMessage();
+        error_log( '[Guardian] Not running: ' . $guardian_error );
+
+        add_action( 'all_admin_notices', function () use ( $guardian_error ) {
+            if ( current_user_can( 'manage_options' ) ) {
+                echo '<div class="notice notice-error"><p><strong>Prof Designs Guardian is not running.</strong> Upload the <code>prof-designs-guardian</code> folder to <code>mu-plugins</code> again. Error: '
+                     . esc_html( $guardian_error )
+                     . '</p></div>';
+            }
+        } );
+
+        return;
+    }
 
     add_action( 'pre_current_active_plugins', function () use ( $plugin_file ) {
         global $plugins, $wp_list_table;

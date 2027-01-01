@@ -22,6 +22,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `Fixed` Auto-updates overriding `WP_AUTO_UPDATE_CORE` and WordPress's own safety stops
 - `Fixed` `PROFDESIGNS_GUARDIAN_AUTO_UPDATES` set to `0` not turning updates off
 - `Fixed` `E_STRICT` deprecation on PHP 8.4; HTML entities in email subjects/bodies
+- `Fixed` Site going down when the plugin folder is missing or damaged; administrators see a notice instead
+- `Fixed` New installs giving administrators back capabilities the site owner had removed
 - `Fixed` `upload_plugins` / `upload_themes` caps added to administrators by 1.1.x; now removed
 - `Security` Lock mode now binds multisite super admins too (core `file_mod_allowed`)
 - `Security` Lock mode bypass via `wp-activate.php`; replace `prof-designs-guardian-loader.php` in `mu-plugins/` when updating

@@ -48,12 +48,14 @@ Everything else is on by default.
 - Manual changes: **BLOCKED**
 - Email alerts: sent to site admin email. The same error is emailed once per 24 hours; if sending fails, all Guardian emails pause for 15 minutes
 - Health check: **every hour**. If the front page returns a server error (5xx, except 503) or is blank, Guardian checks again every 5 minutes and sends an email after the third failure in a row. It runs on WP-Cron, so a site that is completely down still needs an outside monitor
+- Logging: written to WordPress's debug log when both `WP_DEBUG` and `WP_DEBUG_LOG` are on. Failed emails are always logged
 
 **To customize, add these constants to wp-config.php:**
 
 ```php
 // Custom email for priority support alerts (optional)
 // Default: site admin email from Settings → General
+// Set to false (without quotes) to turn off all Guardian emails
 define('PROFDESIGNS_GUARDIAN_EMAIL', 'alerts@example.com');
 
 // To DISABLE plugin/theme modification lock (when you need to install/update manually):
@@ -143,6 +145,16 @@ To ensure Guardian is always active and cannot be accidentally deactivated, inst
 **Note**: Composer is optional. The plugin includes a fallback autoloader that works without Composer.
 
 The loader file is included in the plugin package for convenience.
+
+### Updating
+Do not upload the new files over the old ones: while old and new files are mixed, the site can go down. Swap the folders instead:
+
+1. Replace `prof-designs-guardian-loader.php` in `wp-content/mu-plugins/` with the new one
+2. Upload the new folder next to the old one as `prof-designs-guardian-new`
+3. Rename the old folder to `prof-designs-guardian-old`, then the new one to `prof-designs-guardian`
+4. Check that the site works and delete `prof-designs-guardian-old`
+
+If the plugin folder is missing or damaged, the site keeps running without Guardian and administrators see a notice in the dashboard. On PHP 7.4 some missing files can still take the site down.
 
 ## Architecture
 

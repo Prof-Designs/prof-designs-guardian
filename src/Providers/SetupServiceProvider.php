@@ -78,6 +78,10 @@
             $security = $this->app->make( SecurityService::class );
             $security->removeEditorCapabilities();
 
+            // New install: no older version left anything to repair, and capabilities missing
+            // from administrators were removed by the site owner.
+            update_option( 'prof_guardian_caps_restored_v4', true, true );
+
             // Mark setup as complete. Autoloaded: read on every admin request.
             update_option( 'prof_guardian_setup_done', true, true );
 
