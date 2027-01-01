@@ -98,7 +98,7 @@
 
             // Prefer Action Scheduler so checks are visible in the Scheduled Actions list.
             // Keep only one backend: remove the hourly WP-Cron event while Action Scheduler is active.
-            // Single events stay: they are the 5-minute re-checks after a failure, see recordFailure().
+            // Single events stay: they are re-checks that Action Scheduler could not take, see recordFailure().
             $cron_event = wp_get_scheduled_event( HealthCheckService::CRON_HOOK );
             if ( $cron_event && $cron_event->schedule ) {
                 wp_unschedule_event( $cron_event->timestamp, HealthCheckService::CRON_HOOK );

@@ -35,7 +35,7 @@
         protected MailerService $mailer;
 
         /**
-         * WP-Cron hook that runs the scheduled health check.
+         * Hook of the hourly WP-Cron health check, and of the re-checks after a failure.
          */
         public const CRON_HOOK = 'prof_guardian_run_health_check';
 
@@ -352,7 +352,14 @@
 
             // Check again soon instead of in an hour, so a broken site is reported within minutes.
             if ( $failures < self::MAX_FAILURES ) {
-                wp_schedule_single_event( time() + self::RECHECK_DELAY, self::CRON_HOOK );
+                $recheck_at = time() + self::RECHECK_DELAY;
+
+                // Use Action Scheduler like the hourly check does: WP-Cron may not be running on such sites.
+                // It returns 0 when the action could not be saved.
+                if ( ! function_exists( 'as_schedule_single_action' )
+                     || ! as_schedule_single_action( $recheck_at, self::CRON_HOOK, [], 'prof-designs-guardian' ) ) {
+                    wp_schedule_single_event( $recheck_at, self::CRON_HOOK );
+                }
 
                 return;
             }
