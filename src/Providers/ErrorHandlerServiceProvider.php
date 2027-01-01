@@ -39,5 +39,9 @@
 
             // Register shutdown handler for fatal errors only.
             register_shutdown_function( [ $errorHandler, 'handleFatalError' ] );
+
+            // WordPress's own handler runs first. If it runs out of memory as well, PHP skips this one.
+            add_filter( 'recovery_mode_email_rate_limit', [ $errorHandler, 'makeRoomAfterMemoryError' ] );
+            add_filter( 'wp_php_error_args', [ $errorHandler, 'makeRoomAfterMemoryError' ] );
         }
     }

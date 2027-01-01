@@ -47,7 +47,7 @@ Everything else is on by default.
 - Auto-updates: **ENABLED**
 - Manual changes: **BLOCKED**
 - Email alerts: sent to site admin email. The same error is emailed once per 24 hours; if sending fails, all Guardian emails pause for 15 minutes
-- Health check: **every hour**. If the front page returns a server error (5xx, except 503) or is blank, Guardian checks again every 5 minutes and sends an email after the third failure in a row. It runs on WP-Cron, so a site that is completely down still needs an outside monitor
+- Health check: **every hour**. If the front page returns a server error (5xx, except 503), is blank or does not load within 15 seconds, Guardian checks again every 5 minutes and sends an email after the third failure. Some hosts do not let a site load its own pages; there, a page that does not load is ignored. The check runs on WP-Cron, so a site that is completely down still needs an outside monitor
 - Logging: written to WordPress's debug log when both `WP_DEBUG` and `WP_DEBUG_LOG` are on. Failed emails are always logged
 
 **To customize, add these constants to wp-config.php:**

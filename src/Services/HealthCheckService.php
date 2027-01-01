@@ -33,6 +33,11 @@
         private const RECHECK_DELAY = 300;
 
         /**
+         * Option that is set while the site is known to be able to load its own front page
+         */
+        private const CAN_LOAD_OPTION = 'prof_guardian_health_can_load';
+
+        /**
          * HealthCheckService constructor
          *
          * @param MailerService $mailer Mailer service instance
@@ -57,9 +62,14 @@
                 return;
             }
 
+            // No clear answer: not a failure, but no proof that the site works either. Keep the count.
+            if ( $status['status'] === 'unknown' ) {
+                return;
+            }
+
             $error_message = 'Health check reported unhealthy status';
             foreach ( $status['checks'] as $name => $check ) {
-                if ( isset( $check['status'] ) && $check['status'] !== 'pass' ) {
+                if ( isset( $check['status'] ) && $check['status'] === 'fail' ) {
                     $check_message = isset( $check['message'] )
                                      && is_string( $check['message'] ) ? $check['message'] : 'Unknown check failure';
                     $error_message = sprintf( '%s: %s', (string) $name, $check_message );
@@ -87,9 +97,13 @@
             $status['checks']['memory']     = $this->checkMemory();
 
             foreach ( $status['checks'] as $check ) {
-                if ( $check['status'] !== 'pass' ) {
+                if ( $check['status'] === 'fail' ) {
                     $status['status'] = 'unhealthy';
                     break;
+                }
+
+                if ( $check['status'] === 'unknown' ) {
+                    $status['status'] = 'unknown';
                 }
             }
 
@@ -99,11 +113,13 @@
         /**
          * Check that visitors can load the front page.
          *
-         * Broken means a server error (HTTP 5xx) or an empty page. These pass:
-         * - 503: sent on purpose by maintenance and coming-soon pages, and by Wordfence when it blocks a visitor;
-         * - an empty answer with another code (202, 401, 403, 429...): a password, firewall or rate limit
-         *   may stop the site's own request while visitors see the page;
-         * - a request that cannot be made at all: some hosts do not let a site call itself.
+         * Broken means a server error (HTTP 5xx), an empty page, or a page that does not load. Except:
+         * - 503 is unknown: sent on purpose by maintenance and coming-soon pages, and by Wordfence when it
+         *   blocks a visitor;
+         * - a page that does not load is unknown until it has loaded once: some hosts do not let a site
+         *   call itself;
+         * - an empty answer with another code (202, 401, 403, 429...) passes: a password, firewall or rate
+         *   limit may stop the site's own request while visitors see the page.
          *
          * @return array
          */
@@ -118,14 +134,23 @@
 
             if ( is_wp_error( $response ) ) {
                 return [
-                    'status'  => 'pass',
-                    'message' => 'Front page could not be requested from the server',
+                    'status'  => get_option( self::CAN_LOAD_OPTION ) ? 'fail' : 'unknown',
+                    'message' => 'Front page does not load: ' . $response->get_error_message(),
                 ];
             }
 
+            update_option( self::CAN_LOAD_OPTION, '1', false );
+
             $code = (int) wp_remote_retrieve_response_code( $response );
 
-            if ( $code >= 500 && $code !== 503 ) {
+            if ( $code === 503 ) {
+                return [
+                    'status'  => 'unknown',
+                    'message' => 'Front page returned HTTP 503',
+                ];
+            }
+
+            if ( $code >= 500 ) {
                 return [
                     'status'  => 'fail',
                     'message' => "Front page returned HTTP {$code}",
@@ -241,6 +266,10 @@
             if ( $this->sendFailureAlert( $error, $failures ) ) {
                 // Reset counter only after a successful alert send.
                 delete_option( 'prof_guardian_health_failures' );
+
+                // Report a page that does not load only once, until it loads again. Otherwise a host that
+                // stops letting the site call itself would cause a false alert every day.
+                delete_option( self::CAN_LOAD_OPTION );
             }
         }
 

@@ -24,6 +24,11 @@
         ];
 
         /**
+         * Extra memory for sending the alert after an out-of-memory error, in bytes (32 MB)
+         */
+        private const ALERT_MEMORY = 33554432;
+
+        /**
          * Mailer service instance
          *
          * @var MailerService
@@ -68,6 +73,8 @@
 
             // Never let the shutdown handler itself fatal: that would hide the original error.
             try {
+                $this->makeRoomAfterMemoryError();
+
                 prof_guardian_log( '[Guardian] Fatal error detected: ' . $error['message'] );
 
                 // A fatal while plugins are loading happens before pluggable.php is required
@@ -89,6 +96,25 @@
                 error_log( '[Guardian] Fatal error notification failed: '
                            . preg_replace( '/[\x00-\x1F\x7F]+/', ' ', $e->getMessage() ) );
             }
+        }
+
+        /**
+         * Raise the memory limit if the request ran out of memory, so that the alert can still be sent
+         *
+         * @param mixed $value Value of the filter this is hooked to, returned unchanged
+         *
+         * @return mixed
+         */
+        public function makeRoomAfterMemoryError( $value = null ) {
+            $error = error_get_last();
+
+            if ( $error !== null
+                 && preg_match( '/^Allowed memory size of (\d+) bytes/', $error['message'], $matches )
+                 && function_exists( 'ini_set' ) ) {
+                ini_set( 'memory_limit', (string) ( (int) $matches[1] + self::ALERT_MEMORY ) );
+            }
+
+            return $value;
         }
 
         /**
