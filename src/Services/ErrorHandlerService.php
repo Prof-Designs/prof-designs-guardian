@@ -15,7 +15,7 @@
          *
          * E_STRICT is left out on purpose: the constant is deprecated as of PHP 8.4.
          */
-        protected const FATAL_ERROR_TYPES = [
+        private const FATAL_ERROR_TYPES = [
             E_ERROR         => 'Fatal Error',
             E_PARSE         => 'Parse Error',
             E_CORE_ERROR    => 'Core Error',

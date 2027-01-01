@@ -17,44 +17,44 @@
          *
          * @var Application|null
          */
-        protected static ?Application $instance = null;
+        private static ?self $instance = null;
 
         /**
          * Container bindings
          *
          * @var array<string, mixed>
          */
-        protected array $bindings = [];
+        private array $bindings = [];
 
         /**
          * Singleton instances
          *
          * @var array<string, object>
          */
-        protected array $instances = [];
+        private array $instances = [];
 
         /**
          * Registered service providers
          *
          * @var array<ServiceProvider>
          */
-        protected array $serviceProviders = [];
+        private array $serviceProviders = [];
 
         /**
          * Booted service providers
          *
          * @var array<string, bool>
          */
-        protected array $bootedProviders = [];
+        private array $bootedProviders = [];
 
         /**
          * Application constructor
          */
-        protected function __construct() {
+        private function __construct() {
             static::$instance = $this;
 
             // Register the container as a singleton
-            $this->instance( Application::class, $this );
+            $this->instance( __CLASS__, $this );
         }
 
         /**
@@ -62,7 +62,7 @@
          *
          * @return Application
          */
-        public static function getInstance(): Application {
+        public static function getInstance(): self {
             if ( static::$instance === null ) {
                 static::$instance = new static();
             }
@@ -118,6 +118,7 @@
          * @param string $abstract Abstract type to resolve
          *
          * @return mixed
+         * @throws \ReflectionException
          */
         public function make( string $abstract ) {
             if ( isset( $this->instances[ $abstract ] ) ) {
@@ -144,7 +145,7 @@
          * @return mixed
          * @throws \ReflectionException
          */
-        protected function build( $concrete ) {
+        private function build( $concrete ) {
             if ( $concrete instanceof \Closure ) {
                 return $concrete( $this );
             }
@@ -211,7 +212,7 @@
          *
          * @return void
          */
-        protected function bootProvider( ServiceProvider $provider ): void {
+        private function bootProvider( ServiceProvider $provider ): void {
             $providerClass = get_class( $provider );
 
             if ( isset( $this->bootedProviders[ $providerClass ] ) ) {

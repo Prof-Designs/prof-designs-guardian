@@ -140,7 +140,7 @@
          *
          * @return mixed
          */
-        public function filterFileModAllowed( $allowed, $context = '' ) {
+        public function filterFileModAllowed( $allowed, string $context = '' ) {
             if ( $this->isLockModsEnabled()
                  && in_array( $context, [ 'capability_update_core', 'install_plugins' ], true ) ) {
                 return false;

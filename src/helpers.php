@@ -8,6 +8,8 @@
 
     declare( strict_types=1 );
 
+    use ProfDesigns\Guardian\Application;
+
     if ( ! function_exists( 'prof_guardian_log' ) ) {
         /**
          * Write a line to WordPress's debug log, if both WP_DEBUG and WP_DEBUG_LOG are on
@@ -30,9 +32,9 @@
         /**
          * Get the Guardian application instance
          *
-         * @return \ProfDesigns\Guardian\Application
+         * @return Application
          */
-        function guardian(): \ProfDesigns\Guardian\Application {
-            return \ProfDesigns\Guardian\Application::getInstance();
+        function guardian(): Application {
+            return Application::getInstance();
         }
     }

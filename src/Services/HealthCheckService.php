@@ -25,12 +25,12 @@
         /**
          * Consecutive failures before an alert is sent
          */
-        protected const MAX_FAILURES = 3;
+        private const MAX_FAILURES = 3;
 
         /**
          * Wait before checking again after a failure, in seconds (5 minutes).
          */
-        protected const RECHECK_DELAY = 300;
+        private const RECHECK_DELAY = 300;
 
         /**
          * HealthCheckService constructor
@@ -77,7 +77,7 @@
          *
          * @return array
          */
-        protected function getHealthStatus(): array {
+        private function getHealthStatus(): array {
             global $wpdb;
 
             $status = [
@@ -112,7 +112,7 @@
          *
          * @return array
          */
-        protected function checkFrontPage(): array {
+        private function checkFrontPage(): array {
             // The changing parameter avoids a cached copy, which would hide the problem.
             $url      = add_query_arg( 'guardian-health', time(), home_url( '/' ) );
             $response = wp_remote_get( $url, [
@@ -157,7 +157,7 @@
          *
          * @return array
          */
-        protected function checkDatabase( \wpdb $wpdb ): array {
+        private function checkDatabase( \wpdb $wpdb ): array {
             try {
                 $result = (int) $wpdb->get_var( 'SELECT 1' );
 
@@ -180,7 +180,7 @@
          *
          * @return array
          */
-        protected function checkCoreFiles(): array {
+        private function checkCoreFiles(): array {
             $wp_config_paths = [
                 ABSPATH . 'wp-config.php',
                 dirname( ABSPATH ) . '/wp-config.php',
@@ -224,7 +224,7 @@
          *
          * @return array
          */
-        protected function checkMemory(): array {
+        private function checkMemory(): array {
             $memory_limit_raw   = ini_get( 'memory_limit' );
             $memory_limit       = is_string( $memory_limit_raw ) ? trim( $memory_limit_raw ) : '';
             $memory_usage_bytes = memory_get_usage( true );
@@ -252,7 +252,7 @@
          *
          * @return int|null Null for unparseable values; -1 for unlimited.
          */
-        protected function parseMemoryLimitToBytes( string $memory_limit ): ?int {
+        private function parseMemoryLimitToBytes( string $memory_limit ): ?int {
             if ( $memory_limit === '' ) {
                 return null;
             }
@@ -288,7 +288,7 @@
          *
          * @return array
          */
-        protected function checkPhpVersion(): array {
+        private function checkPhpVersion(): array {
             $php_version = PHP_VERSION;
             $min_version = '7.4';
 
@@ -341,7 +341,7 @@
          *
          * @return bool True if the email was sent
          */
-        protected function sendFailureAlert( string $error, int $failures ): bool {
+        private function sendFailureAlert( string $error, int $failures ): bool {
             $recipient_email = $this->mailer->getRecipientEmail();
             if ( ! $recipient_email ) {
                 return false;
