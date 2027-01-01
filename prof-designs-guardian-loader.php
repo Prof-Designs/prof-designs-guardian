@@ -20,7 +20,8 @@
 
         require_once WPMU_PLUGIN_DIR . '/' . $plugin_file;
     } catch ( Throwable $e ) {
-        $guardian_error = $e->getMessage();
+        // Line breaks in the message could forge extra log lines. The plugin's own log helper may not be loaded.
+        $guardian_error = preg_replace( '/[\x00-\x1F\x7F]+/', ' ', $e->getMessage() );
         error_log( '[Guardian] Not running: ' . $guardian_error );
 
         add_action( 'all_admin_notices', function () use ( $guardian_error ) {

@@ -79,7 +79,9 @@
 
                 $this->sendErrorNotification( $error );
             } catch ( \Throwable $e ) {
-                error_log( '[Guardian] Fatal error notification failed: ' . $e->getMessage() );
+                // Line breaks in the message could forge extra log lines.
+                error_log( '[Guardian] Fatal error notification failed: '
+                           . preg_replace( '/[\x00-\x1F\x7F]+/', ' ', $e->getMessage() ) );
             }
         }
 
@@ -117,6 +119,8 @@
         /**
          * Remove the argument values from the stack trace in an error message.
          *
+         * Plugins can print a trace in their own layout (indented, or after other text on the same
+         * line), so a frame is found by its "#0 file.php(12): " start, anywhere in a line.
          * A closing bracket is not required: PHP 7.4 cuts long messages off, which can happen
          * in the middle of an argument.
          *
@@ -126,10 +130,10 @@
          */
         private function removeTraceArguments( string $message ): string {
             // The lookahead skips the brackets in PHP 8.4 closure names: {closure:name():12}.
-            $clean = preg_replace( '/^(#\d+ .*?: .*?)\((?!\):\d+\}).*$/m', '$1()', $message );
+            $clean = preg_replace( '/(#\d+ (?:\[[^\]]+\]|.+?\(\d+\)): .*?)\((?!\):\d+\}).*$/m', '$1()', $message );
 
-            // If the pattern fails, keep only the first line, which is before the trace.
-            return $clean ?? explode( "\n", $message, 2 )[0];
+            // If the pattern fails, keep only the text before the trace.
+            return $clean ?? explode( '#0 ', $message, 2 )[0];
         }
 
         /**
