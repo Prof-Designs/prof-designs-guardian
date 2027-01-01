@@ -128,7 +128,9 @@
         }
 
         /**
-         * Hide locked UI elements when modifications are locked
+         * Hide install and update buttons that other plugins print on their own screens.
+         *
+         * WordPress hides its own ones, because nobody has the capabilities while lock mode is active.
          *
          * @return void
          */
@@ -143,51 +145,6 @@
             #plugin_update_from_iframe,
             .update-link { display: none !important; }
         </style>';
-        }
-
-        /**
-         * Remove plugin action links when modifications are locked
-         *
-         * @param array  $actions     Plugin action links
-         * @param string $plugin_file Plugin file path
-         *
-         * @return array
-         */
-        public function removePluginActionLinks( array $actions, string $plugin_file ): array {
-            if ( $this->isLockModsEnabled() ) {
-                unset( $actions['delete'], $actions['edit'] );
-            }
-
-            return $actions;
-        }
-
-        /**
-         * Remove theme action links when modifications are locked
-         *
-         * @param array $actions Theme action links
-         * @param mixed $theme   Theme context passed by WordPress filter
-         *
-         * @return array
-         */
-        public function removeThemeActionLinks( array $actions, $theme = null ): array {
-            if ( $this->isLockModsEnabled() ) {
-                unset( $actions['delete'] );
-            }
-
-            return $actions;
-        }
-
-        /**
-         * Remove updates menu from admin bar
-         *
-         * @param \WP_Admin_Bar $wp_admin_bar WordPress admin bar instance
-         *
-         * @return void
-         */
-        public function removeAdminBarUpdates( \WP_Admin_Bar $wp_admin_bar ): void {
-            if ( $this->isLockModsEnabled() ) {
-                $wp_admin_bar->remove_node( 'updates' );
-            }
         }
 
         /**

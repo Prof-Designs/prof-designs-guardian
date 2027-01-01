@@ -60,9 +60,6 @@
                 // Hide locked UI elements
                 if ( $lock_mods_enabled ) {
                     add_action( 'admin_head', [ $security, 'hideLockedUiElements' ] );
-                    add_filter( 'plugin_action_links', [ $security, 'removePluginActionLinks' ], 10, 2 );
-                    add_filter( 'theme_action_links', [ $security, 'removeThemeActionLinks' ], 10, 2 );
-                    add_action( 'admin_bar_menu', [ $security, 'removeAdminBarUpdates' ], 999 );
                 }
             }
         }

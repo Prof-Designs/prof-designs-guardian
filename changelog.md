@@ -30,6 +30,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `Removed` Health endpoint `/wp-json/prof-guardian/v1/health`; the hourly health check and its emails stay
 - `Removed` Upload file name checks
 - `Removed` PHP block in the uploads folder (`.htaccess`, `index.php`); files written by earlier versions stay in place
+- `Removed` Lock-mode filters for the Delete links and the toolbar updates icon: WordPress already hides them
 - `Removed` Old capability-lock and Site Health workaround methods, per-theme action-link hooks, dead Action Scheduler fallback
 
 ## 1.1.1 - 08.07.2026
