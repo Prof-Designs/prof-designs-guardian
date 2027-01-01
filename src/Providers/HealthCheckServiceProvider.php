@@ -6,6 +6,10 @@
     use ProfDesigns\Guardian\Services\HealthCheckService;
     use ProfDesigns\Guardian\Services\MailerService;
 
+    if ( ! defined( 'ABSPATH' ) ) {
+        exit;
+    }
+
     /**
      * Registers and bootstraps health check features
      *

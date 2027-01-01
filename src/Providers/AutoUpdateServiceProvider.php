@@ -5,6 +5,10 @@
 
     use ProfDesigns\Guardian\Services\AutoUpdateService;
 
+    if ( ! defined( 'ABSPATH' ) ) {
+        exit;
+    }
+
     /**
      * Registers and bootstraps automatic update features
      *

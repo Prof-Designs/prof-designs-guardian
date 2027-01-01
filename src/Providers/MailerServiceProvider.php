@@ -5,6 +5,10 @@
 
     use ProfDesigns\Guardian\Services\MailerService;
 
+    if ( ! defined( 'ABSPATH' ) ) {
+        exit;
+    }
+
     /**
      * Registers and bootstraps mailer features
      *

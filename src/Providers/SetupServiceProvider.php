@@ -5,6 +5,10 @@
 
     use ProfDesigns\Guardian\Services\SecurityService;
 
+    if ( ! defined( 'ABSPATH' ) ) {
+        exit;
+    }
+
     /**
      * Runs the setup of new installs and the repairs after an update
      *

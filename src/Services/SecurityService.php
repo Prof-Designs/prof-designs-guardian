@@ -122,7 +122,10 @@
         }
 
         /**
-         * Enforce lock mode through WordPress core's own file-modification switch.
+         * Block the file editors, and enforce lock mode, through WordPress core's own file-modification switch.
+         *
+         * The theme and plugin editors (`capability_edit_themes` context) are denied with or without
+         * lock mode, because wp-config.php can set DISALLOW_FILE_EDIT to false.
          *
          * Hooked to `file_mod_allowed`. Core's map_meta_cap() asks
          * wp_is_file_mod_allowed( 'capability_update_core' ) for every capability in
@@ -141,6 +144,10 @@
          * @return mixed
          */
         public function filterFileModAllowed( $allowed, string $context = '' ) {
+            if ( $context === 'capability_edit_themes' ) {
+                return false;
+            }
+
             if ( $this->isLockModsEnabled()
                  && in_array( $context, [ 'capability_update_core', 'install_plugins' ], true ) ) {
                 return false;

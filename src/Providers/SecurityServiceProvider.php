@@ -5,6 +5,10 @@
 
     use ProfDesigns\Guardian\Services\SecurityService;
 
+    if ( ! defined( 'ABSPATH' ) ) {
+        exit;
+    }
+
     /**
      * Registers and bootstraps security features
      *
@@ -33,11 +37,10 @@
 
             $security->disableFileEditors();
 
-            // Enforce lock mode at capability level globally (admin, REST, AJAX and direct capability checks)
-            // via core's file-modification switch: same mechanism as DISALLOW_FILE_MODS, without stopping auto-updates.
-            if ( $lock_mods_enabled ) {
-                add_filter( 'file_mod_allowed', [ $security, 'filterFileModAllowed' ], 10, 2 );
-            }
+            // Block the file editors, and in lock mode plugin and theme changes, at capability level globally (admin,
+            // REST, AJAX and direct capability checks) via core's file-modification switch: same mechanism as
+            // DISALLOW_FILE_MODS, without stopping auto-updates. Priority 999, so other plugins can't allow them again.
+            add_filter( 'file_mod_allowed', [ $security, 'filterFileModAllowed' ], 999, 2 );
 
             if ( is_admin() ) {
                 if ( $lock_mods_enabled ) {

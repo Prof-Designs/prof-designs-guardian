@@ -6,6 +6,10 @@
     use ProfDesigns\Guardian\Services\ErrorHandlerService;
     use ProfDesigns\Guardian\Services\MailerService;
 
+    if ( ! defined( 'ABSPATH' ) ) {
+        exit;
+    }
+
     /**
      * Registers and bootstraps error handling features
      *

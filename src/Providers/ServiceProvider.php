@@ -6,6 +6,10 @@
     use ProfDesigns\Guardian\Application;
     use ProfDesigns\Guardian\Contracts\ServiceProvider as ServiceProviderContract;
 
+    if ( ! defined( 'ABSPATH' ) ) {
+        exit;
+    }
+
     /**
      * Base class for all service providers
      *
