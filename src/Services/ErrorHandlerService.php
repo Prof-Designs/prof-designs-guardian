@@ -114,6 +114,9 @@
                 return;
             }
 
+            // Arguments and the URL's query string can contain passwords and reset keys.
+            $error['message'] = $this->removeTraceArguments( $error['message'] );
+
             $site_name = $this->mailer->getSiteName();
             $subject   = "[{$site_name}] Fatal Error Detected";
 
@@ -124,9 +127,27 @@
             $message .= "Line: {$error['line']}\n";
             $message .= "\nTime: " . current_time( 'mysql' ) . "\n";
             $message .= "URL: "
-                        . ( isset( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : 'N/A' );
+                        . ( isset( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( explode( '?', wp_unslash( $_SERVER['REQUEST_URI'] ), 2 )[0] ) : 'N/A' );
 
             $this->mailer->send( $recipient_email, $subject, $message, 'fatal_error_' . $this->getErrorKey( $error ) );
+        }
+
+        /**
+         * Remove the argument values from the stack trace in an error message.
+         *
+         * A closing bracket is not required: PHP 7.4 cuts long messages off, which can happen
+         * in the middle of an argument.
+         *
+         * @param string $message Error message, with a stack trace for uncaught exceptions
+         *
+         * @return string
+         */
+        private function removeTraceArguments( string $message ): string {
+            // The lookahead skips the brackets in PHP 8.4 closure names: {closure:name():12}.
+            $clean = preg_replace( '/^(#\d+ .*?: .*?)\((?!\):\d+\}).*$/m', '$1()', $message );
+
+            // If the pattern fails, keep only the first line, which is before the trace.
+            return $clean ?? explode( "\n", $message, 2 )[0];
         }
 
         /**

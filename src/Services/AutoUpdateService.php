@@ -51,9 +51,8 @@
          * @return bool
          */
         public function isEnabled(): bool {
-            // Keep semantics consistent with other Guardian feature flags.
-            return ! ( defined( 'PROFDESIGNS_GUARDIAN_AUTO_UPDATES' )
-                       && constant( 'PROFDESIGNS_GUARDIAN_AUTO_UPDATES' ) === false );
+            return ! defined( 'PROFDESIGNS_GUARDIAN_AUTO_UPDATES' )
+                   || (bool) constant( 'PROFDESIGNS_GUARDIAN_AUTO_UPDATES' );
         }
 
         /**

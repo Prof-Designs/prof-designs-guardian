@@ -78,8 +78,8 @@
             $security = $this->app->make( SecurityService::class );
             $security->removeEditorCapabilities();
 
-            // Mark setup as complete
-            update_option( 'prof_guardian_setup_done', true, false );
+            // Mark setup as complete. Autoloaded: read on every admin request.
+            update_option( 'prof_guardian_setup_done', true, true );
 
             // Schedule test email
             wp_schedule_single_event( time() + 60, 'guardian_send_test_email' );
@@ -126,8 +126,13 @@
                 }
             }
 
-            // Mark restoration as complete
-            update_option( 'prof_guardian_caps_restored_v4', true, false );
+            // Mark restoration as complete. Autoloaded: read on every admin request.
+            update_option( 'prof_guardian_caps_restored_v4', true, true );
+
+            // 1.1.x saved this one without autoload (WordPress 6.4+ can change that).
+            if ( function_exists( 'wp_set_option_autoload' ) ) {
+                wp_set_option_autoload( 'prof_guardian_setup_done', true );
+            }
 
             prof_guardian_log( '[Guardian] Capability restoration complete' );
         }

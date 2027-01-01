@@ -16,10 +16,11 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `Added` Health check detects a broken front page (5xx except 503, or blank) and checks again every 5 minutes before the alert
 - `Changed` Activation email lists only the features that are switched on
 - `Changed` Plugin description now starts with "Lightweight WordPress Maintenance & Monitoring"
-- `Changed` Fewer DB queries per request (health-check scheduling, autoloaded timestamps); `Requires at least: 5.7` header
+- `Changed` Fewer DB queries per request (health-check scheduling, autoloaded timestamps and setup flags); `Requires at least: 5.7` header
 - `Fixed` Fatal-error alert crash when `wp_mail()` isn't loaded yet
 - `Fixed` Fatal-error anti-flood bypass via changing numbers; capped at 25 emails / 24 h
 - `Fixed` Alert emails tying up PHP workers while the mail server is down: one email is sent at a time, SMTP timeout is 15 seconds, and a failed send pauses all Guardian emails for 15 minutes
+- `Fixed` Auto-updates staying on when `PROFDESIGNS_GUARDIAN_AUTO_UPDATES` is `0` instead of `false`
 - `Fixed` Core auto-updates overriding `WP_AUTO_UPDATE_CORE`
 - `Fixed` Forced auto-updates overriding WordPress's safety stops: releases with `disable_autoupdate` and core updates that already failed
 - `Fixed` `E_STRICT` deprecation on PHP 8.4; HTML entities in email subjects/bodies
@@ -27,6 +28,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `Security` Guardian also loads on `wp-activate.php`, which skipped all protection; replace `prof-designs-guardian-loader.php` in `mu-plugins/` when updating
 - `Security` Lock mode via core `file_mod_allowed` (like `DISALLOW_FILE_MODS`); now binds multisite super admins too
 - `Security` Control characters stripped from log messages (log forging)
+- `Security` Fatal-error emails no longer contain function arguments or URL query strings, which could include passwords and reset keys
 - `Removed` Health endpoint `/wp-json/prof-guardian/v1/health`; the hourly health check and its emails stay
 - `Removed` Upload file name checks
 - `Removed` PHP block in the uploads folder (`.htaccess`, `index.php`); files written by earlier versions stay in place
