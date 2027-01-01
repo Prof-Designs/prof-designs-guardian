@@ -1,22 +1,12 @@
 <?php
-    /**
-     * Security Service
-     *
-     * @package ProfDesigns\Guardian\Services
-     */
-
     declare( strict_types=1 );
 
     namespace ProfDesigns\Guardian\Services;
 
-    use ProfDesigns\Guardian\Application;
-
     /**
-     * Class SecurityService
+     * Disables the file editors and, in lock mode, manual plugin and theme changes
      *
-     * Provides security hardening by disabling file editors while still allowing
-     * automatic updates. This is a safer alternative to DISALLOW_FILE_MODS which
-     * blocks both editing AND updates.
+     * Unlike with DISALLOW_FILE_MODS, automatic updates keep working
      *
      * @package ProfDesigns\Guardian\Services
      * @since   1.0.0
@@ -40,23 +30,7 @@
         ];
 
         /**
-         * The application instance
-         *
-         * @var Application
-         */
-        protected Application $app;
-
-        /**
-         * SecurityService constructor
-         *
-         * @param Application $app Application instance
-         */
-        public function __construct( Application $app ) {
-            $this->app = $app;
-        }
-
-        /**
-         * Disable WordPress file editors
+         * Disable the WordPress file editors
          *
          * @return void
          */
@@ -64,11 +38,10 @@
             if ( ! defined( 'DISALLOW_FILE_EDIT' ) ) {
                 define( 'DISALLOW_FILE_EDIT', true );
             }
-            prof_guardian_log( '[Guardian] File editors disabled' );
         }
 
         /**
-         * Remove admin menu items for file editors
+         * Remove the menu items of the file editors and, in lock mode, of the install and update pages
          *
          * @return void
          */
@@ -84,7 +57,10 @@
         }
 
         /**
-         * Remove plugin installation/management capabilities from editor role
+         * Remove plugin and theme capabilities from the Editor role
+         *
+         * On purpose: before Guardian takes over a site, a role plugin may have given them to editors,
+         * who don't need them.
          *
          * @return void
          */
@@ -103,7 +79,7 @@
         }
 
         /**
-         * Block access to update pages when modifications are locked
+         * Block the install, update and editor pages while lock mode is active
          *
          * @return void
          */
@@ -129,7 +105,9 @@
         }
 
         /**
-         * Hide locked UI elements when modifications are locked
+         * Hide install and update buttons that other plugins print on their own screens.
+         *
+         * WordPress hides its own ones, because nobody has the capabilities while lock mode is active.
          *
          * @return void
          */
@@ -147,352 +125,42 @@
         }
 
         /**
-         * Remove plugin action links when modifications are locked
+         * Block the file editors, and enforce lock mode, through WordPress core's own file-modification switch.
          *
-         * @param array  $actions     Plugin action links
-         * @param string $plugin_file Plugin file path
+         * The theme and plugin editors (`capability_edit_themes` context) are denied with or without
+         * lock mode, because wp-config.php can set DISALLOW_FILE_EDIT to false.
          *
-         * @return array
+         * Hooked to `file_mod_allowed`. Core's map_meta_cap() asks
+         * wp_is_file_mod_allowed( 'capability_update_core' ) for every capability in
+         * LOCK_BLOCKED_CAPS and adds `do_not_allow` when it is false, exactly how
+         * DISALLOW_FILE_MODS works. Unlike a `user_has_cap` filter this:
+         * - also binds multisite super admins (they honour `do_not_allow`);
+         * - leaves Site Health intact (`view_site_health_checks`, `update_https`);
+         * - leaves automatic updates intact (they use the `automatic_updater` context).
+         *
+         * The `install_plugins` context is used by the Connectors screen (WP 7.0+)
+         * to hide plugin installation UI.
+         *
+         * @param mixed  $allowed Whether file modifications are allowed.
+         * @param string $context The usage context.
+         *
+         * @return mixed
          */
-        public function removePluginActionLinks( array $actions, string $plugin_file ): array {
-            if ( $this->isLockModsEnabled() ) {
-                unset( $actions['delete'], $actions['edit'] );
+        public function filterFileModAllowed( $allowed, string $context = '' ) {
+            if ( $context === 'capability_edit_themes' ) {
+                return false;
             }
 
-            return $actions;
+            if ( $this->isLockModsEnabled()
+                 && in_array( $context, [ 'capability_update_core', 'install_plugins' ], true ) ) {
+                return false;
+            }
+
+            return $allowed;
         }
 
         /**
-         * Remove theme action links when modifications are locked
-         *
-         * @param array $actions Theme action links
-         * @param mixed $theme   Theme context passed by WordPress filter
-         *
-         * @return array
-         */
-        public function removeThemeActionLinks( array $actions, $theme = null ): array {
-            if ( $this->isLockModsEnabled() ) {
-                unset( $actions['delete'] );
-            }
-
-            return $actions;
-        }
-
-        /**
-         * Remove updates menu from admin bar
-         *
-         * @param \WP_Admin_Bar $wp_admin_bar WordPress admin bar instance
-         *
-         * @return void
-         */
-        public function removeAdminBarUpdates( \WP_Admin_Bar $wp_admin_bar ): void {
-            if ( $this->isLockModsEnabled() ) {
-                $wp_admin_bar->remove_node( 'updates' );
-            }
-        }
-
-        /**
-         * Grant Site Health capabilities to administrators
-         *
-         * @param array    $allcaps All user capabilities
-         * @param array    $caps    Required capabilities
-         * @param array    $args    Capability check arguments
-         * @param \WP_User $user    Current user
-         *
-         * @return array
-         */
-        public function grantSiteHealthCaps( array $allcaps, array $caps, array $args, \WP_User $user ): array {
-            // Only grant capabilities to admins (capability-based check to support custom roles).
-            if ( empty( $allcaps['manage_options'] ) ) {
-                return $allcaps;
-            }
-
-            // Grant only Site Health view capability for this request context.
-            $allcaps['view_site_health_checks'] = true;
-
-            return $allcaps;
-        }
-
-        /**
-         * Enforce lock mode by denying modification capabilities.
-         *
-         * This blocks direct requests to update/install endpoints even when UI links
-         * are hidden, by stripping capabilities at runtime.
-         *
-         * @param array    $allcaps All user capabilities
-         * @param array    $caps    Required capabilities
-         * @param array    $args    Capability check arguments
-         * @param \WP_User $user    Current user
-         *
-         * @return array
-         */
-        public function enforceLockModCapabilities( array $allcaps, array $caps, array $args, \WP_User $user ): array {
-            if ( ! $this->isLockModsEnabled() ) {
-                return $allcaps;
-            }
-
-            $requested_caps = array_filter( $caps, 'is_string' );
-            if ( empty( $requested_caps ) ) {
-                return $allcaps;
-            }
-
-            $requires_lock_filter = false;
-            foreach ( $requested_caps as $requested_cap ) {
-                if ( in_array( $requested_cap, self::LOCK_BLOCKED_CAPS, true ) ) {
-                    $requires_lock_filter = true;
-                    break;
-                }
-            }
-
-            if ( ! $requires_lock_filter ) {
-                return $allcaps;
-            }
-
-            // Preserve Site Health compatibility when WordPress checks update caps.
-            if ( $this->isSiteHealthContext() ) {
-                return $allcaps;
-            }
-
-            foreach ( $requested_caps as $requested_cap ) {
-                if ( in_array( $requested_cap, self::LOCK_BLOCKED_CAPS, true ) ) {
-                    $allcaps[ $requested_cap ] = false;
-                }
-            }
-
-            return $allcaps;
-        }
-
-        /**
-         * Determine whether the current request is a Site Health context.
-         *
-         * @return bool
-         */
-        protected function isSiteHealthContext(): bool {
-            global $pagenow;
-
-            if ( $pagenow === 'site-health.php' ) {
-                return true;
-            }
-
-            if ( defined( 'DOING_AJAX' )
-                 && DOING_AJAX
-                 && isset( $_REQUEST['action'] )
-                 && is_string( $_REQUEST['action'] ) ) {
-                $action = sanitize_key( wp_unslash( $_REQUEST['action'] ) );
-
-                $health_actions = [
-                    'health-check',
-                    'health-check-loopback',
-                    'health-check-background-updates',
-                    'health-check-files-integrity',
-                ];
-
-                return $action !== '' && in_array( $action, $health_actions, true );
-            }
-
-            return false;
-        }
-
-        /**
-         * Block suspicious file uploads
-         *
-         * @param array $file Upload file data
-         *
-         * @return array
-         */
-        public function blockSuspiciousUploads( array $file ): array {
-            $filename = isset( $file['name'] ) && is_string( $file['name'] ) ? $file['name'] : '';
-
-            if ( $filename === '' ) {
-                return $file;
-            }
-
-            $normalized_name = strtolower( $filename );
-            $tmp_name        = isset( $file['tmp_name'] ) && is_string( $file['tmp_name'] ) ? $file['tmp_name'] : '';
-
-            // Block user.ini variants explicitly; multi-part suffixes are not caught by last-segment checks.
-            if ( preg_match( '/(^|\.)user\.ini$/', $normalized_name ) ) {
-                $file['error'] = sprintf( __( 'File upload blocked: "%s" is not allowed.', 'prof-designs-guardian' ), $filename );
-                prof_guardian_log( "[Guardian] Blocked suspicious upload (user.ini): {$filename}" );
-
-                return $file;
-            }
-
-            // Deny dangerous executable/script extensions outright.
-            $blocked_extensions = [
-                'php',
-                'php3',
-                'php4',
-                'php5',
-                'php7',
-                'php8',
-                'phtml',
-                'pht',
-                'phar',
-                'phps',
-                'cgi',
-                'pl',
-                'py',
-                'jsp',
-                'asp',
-                'aspx',
-                'shtml',
-                'htaccess',
-                'suspected',
-                'susp',
-                'exe',
-                'com',
-                'bat',
-                'cmd',
-                'sh',
-                'bash',
-                'jar',
-                'vbs',
-                'dll',
-                'so',
-                'ps1',
-            ];
-
-            $path_parts = explode( '.', $normalized_name );
-            $last_ext   = count( $path_parts ) > 1 ? (string) end( $path_parts ) : '';
-
-            if ( $last_ext !== '' && in_array( $last_ext, $blocked_extensions, true ) ) {
-                $file['error'] = sprintf( __( 'File upload blocked: "%s" uses a disallowed extension.', 'prof-designs-guardian' ), $filename );
-                prof_guardian_log( "[Guardian] Blocked suspicious upload (extension): {$filename}" );
-
-                return $file;
-            }
-
-            // Block dangerous double extensions like payload.php.jpg.
-            if ( count( $path_parts ) > 2 ) {
-                $middle_parts = array_slice( $path_parts, 0, - 1 );
-                foreach ( $middle_parts as $part ) {
-                    if ( in_array( (string) $part, $blocked_extensions, true ) ) {
-                        $file['error'] = sprintf( __( 'File upload blocked: "%s" contains a suspicious double extension.', 'prof-designs-guardian' ), $filename );
-                        prof_guardian_log( "[Guardian] Blocked suspicious upload (double extension): {$filename}" );
-
-                        return $file;
-                    }
-                }
-            }
-
-            // Block known web shell/malware naming patterns.
-            $suspicious_patterns = [
-                '/malware/i',
-                '/c99shell/i',
-                '/r57shell/i',
-                '/shell[_-]?upload/i',
-                '/webshell/i',
-                '/cmd\./i',
-                '/\.php\./i',
-                '/\.phtml\./i',
-                '/\.phar\./i',
-            ];
-
-            foreach ( $suspicious_patterns as $pattern ) {
-                if ( preg_match( $pattern, $filename ) ) {
-                    $file['error'] = sprintf( __( 'File upload blocked: "%s" matches a suspicious pattern.', 'prof-designs-guardian' ), $filename );
-                    prof_guardian_log( "[Guardian] Blocked suspicious upload (pattern): {$filename}" );
-
-                    return $file;
-                }
-            }
-
-            // Validate extension and MIME using WordPress helper when possible.
-            if ( function_exists( 'wp_check_filetype_and_ext' ) && $tmp_name !== '' ) {
-                $checked_type = wp_check_filetype_and_ext( $tmp_name, $filename );
-
-                $checked_ext  = isset( $checked_type['ext'] )
-                                && is_string( $checked_type['ext'] ) ? strtolower( $checked_type['ext'] ) : '';
-                $checked_mime = isset( $checked_type['type'] )
-                                && is_string( $checked_type['type'] ) ? strtolower( $checked_type['type'] ) : '';
-
-                if ( $checked_ext !== '' && in_array( $checked_ext, $blocked_extensions, true ) ) {
-                    $file['error'] = sprintf( __( 'File upload blocked: "%s" failed extension validation.', 'prof-designs-guardian' ), $filename );
-                    prof_guardian_log( "[Guardian] Blocked suspicious upload (wp_check ext): {$filename}" );
-
-                    return $file;
-                }
-
-                $blocked_mimes = [
-                    'application/x-php',
-                    'application/php',
-                    'text/x-php',
-                    'text/php',
-                    'application/x-httpd-php',
-                    'application/x-phar',
-                    'text/x-shellscript',
-                ];
-
-                if ( $checked_mime !== '' && in_array( $checked_mime, $blocked_mimes, true ) ) {
-                    $file['error'] = sprintf( __( 'File upload blocked: "%s" failed MIME validation.', 'prof-designs-guardian' ), $filename );
-                    prof_guardian_log( "[Guardian] Blocked suspicious upload (wp_check mime): {$filename} ({$checked_mime})" );
-
-                    return $file;
-                }
-            }
-
-            return $file;
-        }
-
-        /**
-         * Protect uploads directory with .htaccess
-         *
-         * @return void
-         */
-        public function protectUploadsDirectory(): void {
-            $upload_dir = wp_upload_dir();
-            $basedir    = $upload_dir['basedir'] ?? '';
-            if ( ! $basedir || ! is_dir( $basedir ) ) {
-                return;
-            }
-            $htaccess_file = trailingslashit( $basedir ) . '.htaccess';
-            $index_file    = trailingslashit( $basedir ) . 'index.php';
-
-            // Defense-in-depth: ensure index.php exists even if .htaccess is ignored (e.g. Nginx).
-            if ( ! file_exists( $index_file ) ) {
-                $index_result = @file_put_contents( $index_file, "<?php\n// Silence is golden.\n", LOCK_EX );
-                if ( $index_result === false ) {
-                    prof_guardian_log( '[Guardian] Failed to create index.php in uploads directory' );
-                }
-            }
-
-            $marker = '# Prevent PHP execution in uploads directory';
-
-            if ( file_exists( $htaccess_file ) ) {
-                $existing_content = (string) @file_get_contents( $htaccess_file );
-                if ( $existing_content !== '' && strpos( $existing_content, $marker ) !== false ) {
-                    return;
-                }
-                // If the file exists but doesn't contain our marker (overwritten/modified), rewrite it below.
-            }
-
-            $htaccess_content = <<<'HTACCESS'
- # Prevent PHP execution in uploads directory
- <FilesMatch "\.(?i:php\d*|phps|phtml|pht|phar|suspected|susp)$">
-   <IfModule !mod_authz_core.c>
-     Order allow,deny
-     Deny from all
-   </IfModule>
-   <IfModule mod_authz_core.c>
-     Require all denied
-   </IfModule>
- </FilesMatch>
- # Disable directory listing
- Options -Indexes
- HTACCESS;
-
-            $result = @file_put_contents( $htaccess_file, $htaccess_content, LOCK_EX );
-
-            if ( $result !== false ) {
-                prof_guardian_log( '[Guardian] Created .htaccess in uploads directory' );
-            } else {
-                prof_guardian_log( '[Guardian] Failed to create .htaccess in uploads directory' );
-            }
-        }
-
-        /**
-         * Check if modifications lock is enabled
+         * Check if lock mode is enabled
          *
          * @return bool
          */

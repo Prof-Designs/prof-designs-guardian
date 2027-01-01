@@ -2,8 +2,8 @@
     /**
      * Plugin Name: Prof Designs Guardian
      * Plugin URI: https://profdesigns.com/
-     * Description: A plugin that provides automatic updates, error handling, and health checks for your website.
-     * Version: 1.1.1
+     * Description: Lightweight WordPress Maintenance & Monitoring. Provides automatic updates, error handling, and health checks for your website.
+     * Version: 1.2.0
      *
      * Author: Prof Designs
      * Author URI: https://profdesigns.com
@@ -11,6 +11,7 @@
      * License: GPL3
      * License URI: https://www.gnu.org/licenses/gpl-3.0.html
      *
+     * Requires at least: 5.7
      * Requires PHP: 7.4
      *
      * @package ProfDesigns\Guardian
@@ -31,15 +32,11 @@
         exit;
     }
 
-    // Define plugin constants
-    define( 'PROF_GUARDIAN_VERSION', '1.1.1' );
-    define( 'PROF_GUARDIAN_PLUGIN_DIR', __DIR__ );
-
-    // Load Composer autoloader
+    // Load the Composer autoloader
     if ( file_exists( __DIR__ . '/vendor/autoload.php' ) ) {
         require_once __DIR__ . '/vendor/autoload.php';
     } else {
-        // Fallback: Load classes manually if Composer hasn't been run
+        // Fallback: load the classes without Composer.
         spl_autoload_register( function ( $class ) {
             $prefix   = 'ProfDesigns\\Guardian\\';
             $base_dir = __DIR__ . '/src/';
@@ -57,7 +54,7 @@
             }
         } );
 
-        // Manually load helper functions
+        // Composer would load this file by itself
         require_once __DIR__ . '/src/helpers.php';
     }
 
@@ -67,28 +64,24 @@
      * @return Application
      */
     function prof_guardian_bootstrap(): Application {
-        // Create application instance
-        $app = Application::getInstance( __DIR__ );
+        $app = Application::getInstance();
 
-        // Register service providers
         $providers = [
-            MailerServiceProvider::class,        // Mailer (no dependencies)
-            SecurityServiceProvider::class,      // Security (no dependencies)
-            AutoUpdateServiceProvider::class,    // Auto-updates (no dependencies)
-            ErrorHandlerServiceProvider::class,  // Error handler (depends on Mailer)
-            HealthCheckServiceProvider::class,   // Health check (depends on Mailer)
-            SetupServiceProvider::class,         // Setup (depends on Security, Mailer)
+            MailerServiceProvider::class,
+            SecurityServiceProvider::class,
+            AutoUpdateServiceProvider::class,
+            ErrorHandlerServiceProvider::class,
+            HealthCheckServiceProvider::class,
+            SetupServiceProvider::class,
         ];
 
         foreach ( $providers as $provider ) {
             $app->register( $provider );
         }
 
-        // Boot all service providers
         $app->boot();
 
         return $app;
     }
 
-    // Bootstrap the plugin
     prof_guardian_bootstrap();

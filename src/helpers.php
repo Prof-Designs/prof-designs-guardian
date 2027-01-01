@@ -3,15 +3,18 @@
      * Helper functions for Prof Designs Guardian
      *
      * @package ProfDesigns\Guardian
+     * @since   1.0.0
      */
 
     declare( strict_types=1 );
 
+    use ProfDesigns\Guardian\Application;
+
     if ( ! function_exists( 'prof_guardian_log' ) ) {
         /**
-         * Safe error logging that won't cause output
+         * Write a line to WordPress's debug log, if both WP_DEBUG and WP_DEBUG_LOG are on
          *
-         * @param string $message Log message
+         * @param string $message Log message.
          *
          * @return void
          */
@@ -20,21 +23,8 @@
                 return;
             }
 
-            // Suppress routine operational noise by default.
-            $suppressed_patterns = [
-                'File editors disabled',
-                'Auto-updates enabled',
-                'Error handler initialized',
-                'Health check initialized',
-            ];
-
-            foreach ( $suppressed_patterns as $pattern ) {
-                if ( strpos( $message, $pattern ) !== false ) {
-                    return;
-                }
-            }
-
-            error_log( $message );
+            // Collapse control characters so values like error messages can't forge extra log lines.
+            error_log( (string) preg_replace( '/[\x00-\x1F\x7F]+/', ' ', $message ) );
         }
     }
 
@@ -42,9 +32,9 @@
         /**
          * Get the Guardian application instance
          *
-         * @return \ProfDesigns\Guardian\Application
+         * @return Application
          */
-        function guardian(): \ProfDesigns\Guardian\Application {
-            return \ProfDesigns\Guardian\Application::getInstance();
+        function guardian(): Application {
+            return Application::getInstance();
         }
     }

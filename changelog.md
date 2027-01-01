@@ -11,6 +11,18 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `Deprecated` for soon-to-be removed features.
 - `Removed` for now removed features.
 
+## 1.2.0 - 02.01.2027
+- `Added` Exclude plugins from auto-updates: `PROFDESIGNS_GUARDIAN_AUTO_UPDATE_EXCLUDE` (#11)
+- `Added` Health check alerts when the front page is broken or blank
+- `Fixed` Fatal-error alerts: sent more reliably, no floods, no slowdown while the mail server is down
+- `Fixed` Auto-updates ignoring `WP_AUTO_UPDATE_CORE`, WordPress's safety stops and `PROFDESIGNS_GUARDIAN_AUTO_UPDATES` set to `0`
+- `Fixed` Site going down when the plugin folder is missing or damaged
+- `Fixed` Capabilities added to administrators by mistake
+- `Security` Ways around lock mode and the file editor block closed; replace `prof-designs-guardian-loader.php` in `mu-plugins/` when updating
+- `Security` Function arguments and URL parameters (can contain passwords) removed from fatal-error emails
+- `Removed` Health endpoint `/wp-json/prof-guardian/v1/health`
+- `Removed` Upload file name checks and the PHP block in the uploads folder
+
 ## 1.1.1 - 08.07.2026
 - `Fixed` `auto_update_*` hooks registered at priority 999 to override plugin/theme opt-out filters
 - `Fixed` `$item` never received by update callbacks; `add_filter` arg count corrected to 2

@@ -1,10 +1,4 @@
 <?php
-    /**
-     * Error Handler Service Provider
-     *
-     * @package ProfDesigns\Guardian\Providers
-     */
-
     declare( strict_types=1 );
 
     namespace ProfDesigns\Guardian\Providers;
@@ -12,9 +6,11 @@
     use ProfDesigns\Guardian\Services\ErrorHandlerService;
     use ProfDesigns\Guardian\Services\MailerService;
 
+    if ( ! defined( 'ABSPATH' ) ) {
+        exit;
+    }
+
     /**
-     * Class ErrorHandlerServiceProvider
-     *
      * Registers and bootstraps error handling features
      *
      * @package ProfDesigns\Guardian\Providers
@@ -28,7 +24,7 @@
          */
         public function register(): void {
             $this->app->singleton( ErrorHandlerService::class, function ( $app ) {
-                return new ErrorHandlerService( $app, $app->make( MailerService::class ) );
+                return new ErrorHandlerService( $app->make( MailerService::class ) );
             } );
         }
 
@@ -44,6 +40,8 @@
             // Register shutdown handler for fatal errors only.
             register_shutdown_function( [ $errorHandler, 'handleFatalError' ] );
 
-            prof_guardian_log( '[Guardian] Error handler initialized' );
+            // WordPress's own handler runs first. If it runs out of memory as well, PHP skips this one.
+            add_filter( 'recovery_mode_email_rate_limit', [ $errorHandler, 'makeRoomAfterMemoryError' ] );
+            add_filter( 'wp_php_error_args', [ $errorHandler, 'makeRoomAfterMemoryError' ] );
         }
     }

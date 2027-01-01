@@ -1,19 +1,15 @@
 <?php
-    /**
-     * Mailer Service Provider
-     *
-     * @package ProfDesigns\Guardian\Providers
-     */
-
     declare( strict_types=1 );
 
     namespace ProfDesigns\Guardian\Providers;
 
     use ProfDesigns\Guardian\Services\MailerService;
 
+    if ( ! defined( 'ABSPATH' ) ) {
+        exit;
+    }
+
     /**
-     * Class MailerServiceProvider
-     *
      * Registers and bootstraps mailer features
      *
      * @package ProfDesigns\Guardian\Providers
@@ -35,7 +31,7 @@
          * @return void
          */
         public function boot(): void {
-            // Register test email cron handler
+            // Activation email, scheduled once by SetupServiceProvider
             add_action( 'guardian_send_test_email', function () {
                 /** @var MailerService $mailer */
                 $mailer = $this->app->make( MailerService::class );
