@@ -78,18 +78,13 @@
          * @return array
          */
         private function getHealthStatus(): array {
-            global $wpdb;
-
             $status = [
                 'status' => 'healthy',
                 'checks' => [],
             ];
 
-            $status['checks']['front_page']  = $this->checkFrontPage();
-            $status['checks']['database']    = $this->checkDatabase( $wpdb );
-            $status['checks']['core_files']  = $this->checkCoreFiles();
-            $status['checks']['memory']      = $this->checkMemory();
-            $status['checks']['php_version'] = $this->checkPhpVersion();
+            $status['checks']['front_page'] = $this->checkFrontPage();
+            $status['checks']['memory']     = $this->checkMemory();
 
             foreach ( $status['checks'] as $check ) {
                 if ( $check['status'] !== 'pass' ) {
@@ -147,75 +142,6 @@
             return [
                 'status'  => 'pass',
                 'message' => "Front page returned HTTP {$code}",
-            ];
-        }
-
-        /**
-         * Check that the database answers
-         *
-         * @param \wpdb $wpdb WordPress database object
-         *
-         * @return array
-         */
-        private function checkDatabase( \wpdb $wpdb ): array {
-            try {
-                $result = (int) $wpdb->get_var( 'SELECT 1' );
-
-                return [
-                    'status'  => $result === 1 ? 'pass' : 'fail',
-                    'message' => $result === 1 ? 'Database connected' : 'Database connection failed',
-                ];
-            } catch ( \Exception $e ) {
-                prof_guardian_log( '[Guardian] Database health check error: ' . $e->getMessage() );
-
-                return [
-                    'status'  => 'fail',
-                    'message' => 'Database connection failed',
-                ];
-            }
-        }
-
-        /**
-         * Check that the main WordPress files exist
-         *
-         * @return array
-         */
-        private function checkCoreFiles(): array {
-            $wp_config_paths = [
-                ABSPATH . 'wp-config.php',
-                dirname( ABSPATH ) . '/wp-config.php',
-            ];
-            $core_files      = [
-                ABSPATH . 'wp-load.php',
-                ABSPATH . 'wp-settings.php',
-            ];
-
-            $wp_config_exists = false;
-            foreach ( $wp_config_paths as $path ) {
-                if ( file_exists( $path ) ) {
-                    $wp_config_exists = true;
-                    break;
-                }
-            }
-            if ( ! $wp_config_exists ) {
-                return [
-                    'status'  => 'fail',
-                    'message' => 'Missing core file: wp-config.php',
-                ];
-            }
-
-            foreach ( $core_files as $file ) {
-                if ( ! file_exists( $file ) ) {
-                    return [
-                        'status'  => 'fail',
-                        'message' => 'Missing core file: ' . basename( $file ),
-                    ];
-                }
-            }
-
-            return [
-                'status'  => 'pass',
-                'message' => 'Core files intact',
             ];
         }
 
@@ -281,21 +207,6 @@
             }
 
             return $value;
-        }
-
-        /**
-         * Check that the PHP version is supported
-         *
-         * @return array
-         */
-        private function checkPhpVersion(): array {
-            $php_version = PHP_VERSION;
-            $min_version = '7.4';
-
-            return [
-                'status'  => version_compare( $php_version, $min_version, '>=' ) ? 'pass' : 'fail',
-                'message' => "PHP version: {$php_version}",
-            ];
         }
 
         /**

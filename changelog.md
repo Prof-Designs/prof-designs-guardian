@@ -30,6 +30,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `Security` Function arguments and URL query strings (passwords, reset keys) removed from fatal-error emails
 - `Security` Log forging via control characters
 - `Removed` Health endpoint `/wp-json/prof-guardian/v1/health`; the hourly check and its emails stay
+- `Removed` Hourly checks of PHP version, core files and database, which could not fail while WordPress runs
 - `Removed` Upload file name checks and PHP block in the uploads folder; existing `.htaccess` / `index.php` files stay
 - `Removed` Lock-mode and Site Health workarounds already covered by WordPress core
 - `Removed` Unused `PROF_GUARDIAN_VERSION` and `PROF_GUARDIAN_PLUGIN_DIR` constants
