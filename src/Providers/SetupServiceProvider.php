@@ -43,9 +43,6 @@
             // Run setup on init
             add_action( 'init', [ $this, 'runSetup' ], 5 );
 
-            // Run uploads protection on init
-            add_action( 'init', [ $this, 'protectUploads' ], 5 );
-
             // Restore and clean up capabilities on admin_init if needed
             if ( is_admin() && ! get_option( 'prof_guardian_caps_restored_v4' ) ) {
                 add_action( 'admin_init', [ $this, 'restoreCapabilities' ], 3 );
@@ -89,29 +86,6 @@
             prof_guardian_log( '[Guardian] Scheduled test email to send in 60 seconds' );
 
             prof_guardian_log( '[Guardian] === INITIAL SETUP COMPLETE ===' );
-        }
-
-        /**
-         * Protect uploads directory
-         *
-         * @return void
-         */
-        public function protectUploads(): void {
-            $last_setup = (int) get_option( 'prof_guardian_uploads_setup', 0 );
-            // Re-check daily in case files are removed/overwritten during restores or migrations.
-            if ( $last_setup && ( time() - $last_setup ) < DAY_IN_SECONDS ) {
-                return;
-            }
-
-            prof_guardian_log( '[Guardian] Protecting uploads directory...' );
-
-            /** @var SecurityService $security */
-            $security = $this->app->make( SecurityService::class );
-            $security->protectUploadsDirectory();
-
-            // Autoloaded: this timestamp is read on every request (init).
-            update_option( 'prof_guardian_uploads_setup', time(), true );
-            prof_guardian_log( '[Guardian] Uploads directory protection complete' );
         }
 
         /**

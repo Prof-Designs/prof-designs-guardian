@@ -23,7 +23,6 @@
     use ProfDesigns\Guardian\Application;
     use ProfDesigns\Guardian\Providers\SetupServiceProvider;
     use ProfDesigns\Guardian\Providers\SecurityServiceProvider;
-    use ProfDesigns\Guardian\Providers\XmlRpcServiceProvider;
     use ProfDesigns\Guardian\Providers\AutoUpdateServiceProvider;
     use ProfDesigns\Guardian\Providers\ErrorHandlerServiceProvider;
     use ProfDesigns\Guardian\Providers\HealthCheckServiceProvider;
@@ -76,7 +75,6 @@
         $providers = [
             MailerServiceProvider::class,        // Mailer (no dependencies)
             SecurityServiceProvider::class,      // Security (no dependencies)
-            XmlRpcServiceProvider::class,        // XML-RPC (no dependencies)
             AutoUpdateServiceProvider::class,    // Auto-updates (no dependencies)
             ErrorHandlerServiceProvider::class,  // Error handler (depends on Mailer)
             HealthCheckServiceProvider::class,   // Health check (depends on Mailer)

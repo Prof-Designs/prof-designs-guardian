@@ -12,7 +12,6 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `Removed` for now removed features.
 
 ## 1.2.0 - 04.01.2027
-- `Added` XML-RPC control: `PROFDESIGNS_GUARDIAN_XMLRPC` (`false` default, `'restricted'` without pingbacks, `true`)
 - `Added` Per-plugin auto-update exclusions: `PROFDESIGNS_GUARDIAN_AUTO_UPDATE_EXCLUDE`, filter `prof_guardian_auto_update_excluded_plugins` (#11)
 - `Changed` Plugin name spelled "Prof. Designs Guardian"; description now starts with "Lightweight WordPress Maintenance & Monitoring"
 - `Changed` Fewer DB queries per request (health-check scheduling, autoloaded timestamps); `Requires at least: 5.7` header
@@ -25,13 +24,12 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `Fixed` Upload pattern `cmd.` blocking names like `rcmd.pdf`
 - `Fixed` Files named after a website (`www.example.com.png`, `firma.pl.png`) rejected as double extensions
 - `Fixed` Capability migration adding meta caps `upload_plugins` / `upload_themes` to administrators; ones left by 1.1.x are removed (key bumped to `prof_guardian_caps_restored_v4`)
-- `Security` XML-RPC disabled by default
 - `Security` Guardian also loads on `wp-activate.php`, which skipped all protection; replace `prof-designs-guardian-loader.php` in `mu-plugins/` when updating
 - `Security` Upload checks also cover sideloads (REST raw-body, URL) and `wp_upload_bits()` (XML-RPC)
 - `Security` HTML/JS and scripted SVG uploads blocked without `unfiltered_upload`; script-free SVG up to 5 MB allowed (`PROFDESIGNS_GUARDIAN_ALLOW_SVG` = `false` blocks all SVG)
 - `Security` Lock mode via core `file_mod_allowed` (like `DISALLOW_FILE_MODS`); now binds multisite super admins too
-- `Security` Uploads `.htaccess` written as a marked block; other plugins' rules preserved
 - `Security` Control characters stripped from log messages (log forging)
+- `Removed` PHP block in the uploads folder (`.htaccess`, `index.php`); files written by earlier versions stay in place
 - `Removed` Old capability-lock and Site Health workaround methods, per-theme action-link hooks, dead Action Scheduler fallback
 
 ## 1.1.1 - 08.07.2026

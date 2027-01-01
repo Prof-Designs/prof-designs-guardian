@@ -13,9 +13,7 @@ Lightweight WordPress Maintenance & Monitoring. Keeps WordPress updated, watches
 - Anti-flood protection
 - File editor protection (blocks theme/plugin editors)
 - Plugin/theme installation lockdown (optional)
-- XML-RPC disabled by default (can be enabled per site)
-- Upload security hardening
-- Malicious file upload prevention
+- Upload checks (dangerous file names, scripts in SVG/HTML)
 - MU plugin compatible
 - Secure local-first architecture
 
@@ -41,7 +39,6 @@ define('PROFDESIGNS_GUARDIAN_EMAIL', 'alerts@example.com'); // CHANGE: where ale
 
 // Uncomment only if the site needs it:
 // define('PROFDESIGNS_GUARDIAN_AUTO_UPDATE_EXCLUDE', ['woocommerce']);
-// define('PROFDESIGNS_GUARDIAN_XMLRPC', 'restricted');
 ```
 
 Everything else is on by default.
@@ -73,28 +70,10 @@ define('PROFDESIGNS_GUARDIAN_AUTO_UPDATES', false);
 // Default: none excluded
 define('PROFDESIGNS_GUARDIAN_AUTO_UPDATE_EXCLUDE', ['woocommerce', 'my-plugin/my-plugin.php']);
 
-// XML-RPC (xmlrpc.php): false (disabled), 'restricted' (enabled without pingbacks) or true (WordPress default)
-// Default: false (disabled, 403)
-define('PROFDESIGNS_GUARDIAN_XMLRPC', 'restricted');
-
 // Block all SVG uploads (users without unfiltered_upload)
 // Default: true (SVG files with no scripts in them are allowed; SVG itself must be enabled by a plugin)
 define('PROFDESIGNS_GUARDIAN_ALLOW_SVG', false);
 ```
-
-### XML-RPC
-
-XML-RPC (`xmlrpc.php`) is the older remote API, a common target for password guessing and pingback abuse. It is **disabled by default**.
-
-| `PROFDESIGNS_GUARDIAN_XMLRPC` | Effect |
-|---|---|
-| not defined / `false` (default) | `xmlrpc.php` returns `403`; discovery link, pingback URL and `X-Pingback` header removed |
-| `'restricted'` | XML-RPC works, but without pingbacks |
-| `true` | WordPress default behaviour |
-
-- Enable it only on sites that need it, typically Jetpack or older publishing apps. Prefer `'restricted'` over `true`.
-- To see whether something still uses it, turn on `WP_DEBUG_LOG`: every blocked request is logged with its user agent.
-- XML-RPC login protection is left to the login security plugin (Wordfence).
 
 ### Upload Checks
 
@@ -152,8 +131,6 @@ Admins can still deactivate active plugins for recovery/troubleshooting.
 When locked, the UI elements for these actions are automatically hidden to avoid confusion.
 
 This uses the same core mechanism as `DISALLOW_FILE_MODS` (the `file_mod_allowed` filter, `capability_update_core` context), but leaves automatic updates and Site Health working, and can be temporarily disabled for maintenance without deactivating the plugin.
-
-The uploads `.htaccess` protection is written as a `# BEGIN/END Prof Designs Guardian` block, so rules added by other plugins in the same file are preserved.
 
 ### Temporarily Enable Manual Changes
 When you need to manually install/update plugins or themes:
