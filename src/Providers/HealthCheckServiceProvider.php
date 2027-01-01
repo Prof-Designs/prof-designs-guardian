@@ -97,9 +97,11 @@
             }
 
             // Prefer Action Scheduler so checks are visible in the Scheduled Actions list.
-            // Keep only one backend: clear the WP-Cron schedule while Action Scheduler is active.
-            if ( wp_next_scheduled( HealthCheckService::CRON_HOOK ) ) {
-                wp_clear_scheduled_hook( HealthCheckService::CRON_HOOK );
+            // Keep only one backend: remove the hourly WP-Cron event while Action Scheduler is active.
+            // Single events stay: they are the 5-minute re-checks after a failure, see recordFailure().
+            $cron_event = wp_get_scheduled_event( HealthCheckService::CRON_HOOK );
+            if ( $cron_event && $cron_event->schedule ) {
+                wp_unschedule_event( $cron_event->timestamp, HealthCheckService::CRON_HOOK );
             }
 
             if ( ! as_next_scheduled_action( self::HEALTH_CHECK_AS_HOOK, [], 'prof-designs-guardian' ) ) {
