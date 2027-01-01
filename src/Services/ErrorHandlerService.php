@@ -132,8 +132,13 @@
             // The lookahead skips the brackets in PHP 8.4 closure names: {closure:name():12}.
             $clean = preg_replace( '/(#\d+ (?:\[[^\]]+\]|.+?\(\d+\)): .*?)\((?!\):\d+\}).*$/m', '$1()', $message );
 
-            // If the pattern fails, keep only the text before the trace.
-            return $clean ?? explode( '#0 ', $message, 2 )[0];
+            // Keep only the text before the trace if the pattern fails, or if the first frame still has
+            // brackets with content: then the layout is unknown, like PHP 7.4's debug_print_backtrace().
+            if ( $clean === null || preg_match( '/#0 (?!.*\(\)$).*\(/m', $clean ) !== 0 ) {
+                return explode( '#0 ', $message, 2 )[0];
+            }
+
+            return $clean;
         }
 
         /**
